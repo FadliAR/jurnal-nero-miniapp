@@ -46,7 +46,7 @@ select,input{width:100%;padding:13px;border-radius:14px;border:1px solid rgba(24
 <p class="note">Data dari Binance Vision, CoinGecko, dan Kraken. Ini bahan pantauan, bukan saran keuangan — keputusan tetap di tanganmu.</p>
 <script>
 const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand();}
-let data={},prices={},cur='XAUUSD',tf='1h',mode='chart',lastTick=0;
+let data={},prices={},cur='XAUUSD',tf='1h',mode='chart',ws=null,wsKey='';
 const fmt=(n,d=2)=>n==null||isNaN(n)?'—':Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 function rsi(c,p=14){if(c.length<=p)return null;let g=0,l=0;for(let i=c.length-p;i<c.length;i++){const d=c[i]-c[i-1];d>0?g+=d:l-=d;}return l===0?100:100-100/(1+(g/p)/(l/p));}
 const sma=(c,p)=>c.length<p?null:c.slice(-p).reduce((a,b)=>a+b,0)/p;
@@ -68,7 +68,7 @@ function analyze(sym,label,candles,spot){
  prices[sym]=price;
  const last24=candles.slice(-24);return{sym,label,candles,price,hi24:Math.max(...last24.map(x=>x.h)),lo24:Math.min(...last24.map(x=>x.l)),chg:(price/dayAgo-1)*100,rsi:rsi(closes),s20,s50,res,sup,bias,cls,target,invalid};
 }
-function show(sym){mode='chart';cur=sym;document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('on'));document.getElementById('tab-'+sym).classList.add('on');render();}
+function show(sym){mode='chart';cur=sym;connectWS();document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('on'));document.getElementById('tab-'+sym).classList.add('on');render();}
 function render(){
  const d=data[cur];if(!d){document.getElementById('view').innerHTML='<div class="glass err">Harga lagi gagal dimuat. Coba refresh sebentar lagi.</div>';return;}
  const pos=Math.min(98,Math.max(2,(d.price-d.sup[1])/(d.res[1]-d.sup[1])*100));
@@ -115,7 +115,7 @@ function draw(candles){
  ctx.fillRect(W-tw-4,Math.max(2,Math.min(H-38,ly-18)),tw,36);ctx.fillStyle='#07080d';ctx.fillText(lt,W-tw+7,Math.max(28,Math.min(H-12,ly+8)));
  ctx.fillStyle='#a99f83';ctx.font='22px sans-serif';ctx.fillText(fmt(hi,0),10,28);ctx.fillText(fmt(lo,0),10,H-10);
 }
-function setTf(t){tf=t;load();}
+function setTf(t){tf=t;wsKey='';load();}
 function saveSched(){localStorage.setItem('jn_sched',document.getElementById('sched').value);document.getElementById('schedNote').textContent='Siap, jadwalmu jam '+document.getElementById('sched').value+' WIB tiap hari.';}
 async function showNews(){mode='news';
  document.getElementById('view').innerHTML='<div class="glass">Sebentar, lagi kumpulin news minggu ini…</div>';
@@ -213,6 +213,40 @@ async function tick(){
   draw(d.candles);
  }catch(e){}
 }
+
+function connectWS(){
+ const sym=cur==='BTC'?'btcusdt':'paxgusdt',key=sym+'@'+tf;
+ if(ws&&wsKey===key&&ws.readyState<=1)return;
+ wsKey=key;try{ws&&ws.close();}catch(e){}
+ const url=`wss://data-stream.binance.vision/stream?streams=${sym}@kline_${tf}/${sym}@aggTrade`;
+ try{ws=new WebSocket(url);}catch(e){setTimeout(connectWS,3000);return;}
+ ws.onmessage=ev=>{
+  if(mode!=='chart'||!data[cur])return;
+  let m;try{m=JSON.parse(ev.data);}catch(e){return;}
+  const d=data[cur];let price=null;
+  if(m.stream&&m.stream.includes('@kline_')&&m.data&&m.data.k){
+   const k=m.data.k,last=d.candles.at(-1);
+   if(k.x){d.candles.push({o:+k.o,h:+k.h,l:+k.l,c:+k.c});if(d.candles.length>120)d.candles.shift();}
+   else{last.o=+k.o;last.h=+k.h;last.l=+k.l;last.c=+k.c;}
+   price=+k.c;
+  }else if(m.stream&&m.stream.includes('@aggTrade')&&m.data){
+   price=+m.data.p;const last=d.candles.at(-1);
+   if(cur==='BTC'){last.c=price;last.h=Math.max(last.h,price);last.l=Math.min(last.l,price);}
+  }
+  if(!price||isNaN(price))return;
+  // XAU: candle PAXG, hero tetap spot bila sudah ada; pakai gerak PAXG sebagai proxy tick
+  const prev=d.price;
+  if(cur==='BTC')d.price=price;else d.price=prev+(price-(d._paxg??price)),d._paxg=price;
+  const closes=d.candles.map(x=>x.c),dayAgo=closes.at(-25)??closes[0];d.chg=(d.price/dayAgo-1)*100;
+  const hp=document.getElementById('heroPrice'),hc=document.getElementById('heroChg');
+  if(hp){hp.textContent=fmt(d.price,cur==='BTC'?0:2);hp.style.color=d.price>prev?'#4ade80':d.price<prev?'#f87171':'#f7efdb';clearTimeout(hp._t);hp._t=setTimeout(()=>hp.style.color='#f7efdb',350);}
+  if(hc){hc.className='chg '+(d.chg>=0?'up':'down');hc.textContent=(d.chg>=0?'▲ +':'▼ ')+fmt(d.chg)+'% · 24 jam terakhir';}
+  document.getElementById('time').textContent=new Date().toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB · live ⚡';
+  draw(d.candles);
+ };
+ ws.onclose=()=>{if(wsKey===key)setTimeout(()=>{if(wsKey===key){ws=null;connectWS();}},2500);};
+ ws.onerror=()=>{try{ws.close();}catch(e){}};
+}
 async function load(){
  document.getElementById('time').textContent='sebentar…';
  const xau=(async()=>{const[c,s]=await Promise.all([firstOk([()=>binance('PAXGUSDT',tf),()=>kraken('PAXGUSD',tf==='1d'?1440:tf==='4h'?240:60),()=>cg('pax-gold',90)]),goldSpot()]);return analyze('XAUUSD','XAUUSD · Emas',c,s);})();
@@ -220,7 +254,7 @@ async function load(){
  const[a,b]=await Promise.allSettled([xau,btc]);
  if(a.status==='fulfilled')data.XAUUSD=a.value;if(b.status==='fulfilled')data.BTC=b.value;
  document.getElementById('time').textContent=new Date().toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB';
- if(mode==='chart')render();
+ if(mode==='chart'){render();connectWS();}
 }
-const sc=localStorage.getItem('jn_sched');if(sc){document.getElementById('sched').value=sc;document.getElementById('schedNote').textContent='Jadwalmu sekarang jam '+sc+' WIB tiap hari.';}load();setInterval(load,60000);setInterval(tick,5000);
+const sc=localStorage.getItem('jn_sched');if(sc){document.getElementById('sched').value=sc;document.getElementById('schedNote').textContent='Jadwalmu sekarang jam '+sc+' WIB tiap hari.';}load();setInterval(load,60000);connectWS();
 </script></body></html>
