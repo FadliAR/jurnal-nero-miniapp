@@ -10,7 +10,7 @@ body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;col
 .live:before{content:"● ";animation:pulse 1.6s infinite}@keyframes pulse{50%{opacity:.25}}
 h1{font-size:30px;margin:8px 0 2px;letter-spacing:.5px}h1 span{color:#f5c542}
 .sub{color:#a99f83;font-size:13px;margin-bottom:16px}
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:rgba(255,255,255,.05);border:1px solid rgba(245,197,66,.18);padding:6px;border-radius:16px;backdrop-filter:blur(12px)}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:rgba(255,255,255,.05);border:1px solid rgba(245,197,66,.18);padding:6px;border-radius:16px;backdrop-filter:blur(12px)}
 .tabs button{border:0;border-radius:12px;padding:13px;background:transparent;color:#cfc4a3;font-weight:800;font-size:16px;transition:.25s}
 .tabs button.on{background:linear-gradient(135deg,#ffe08a,#f5c542);color:#1a1200;box-shadow:0 6px 20px rgba(245,197,66,.35)}
 .glass{background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid rgba(245,197,66,.16);border-radius:22px;padding:18px;margin:14px 0;backdrop-filter:blur(14px);box-shadow:0 14px 36px rgba(0,0,0,.45);animation:rise .5s ease both}
@@ -41,19 +41,19 @@ select,input{width:100%;padding:13px;border-radius:14px;border:1px solid rgba(24
 <div class="top"><div class="logo">◆ JURNAL NERO</div><div class="live">LIVE</div></div>
 <h1>Pasar <span>Global</span></h1>
 <div class="sub">XAUUSD & BTC · <span id="time">memuat…</span></div>
-<div class="tabs"><button id="tab-XAUUSD" class="on" onclick="show('XAUUSD')">🥇 XAUUSD</button><button id="tab-BTC" onclick="show('BTC')">₿ BTC</button></div>
+<div class="tabs"><button id="tab-XAUUSD" class="on" onclick="show('XAUUSD')">🥇 XAUUSD</button><button id="tab-BTC" onclick="show('BTC')">₿ BTC</button><button onclick="showNews()">📰 News</button><button onclick="document.getElementById('alertCard').scrollIntoView({behavior:'smooth'})">⏰ Alert</button></div>
 <div id="view"><div class="glass">Memuat harga live…</div></div>
-<div class="glass"><b style="font-size:18px">⏰ Alert harga</b>
+<div class="glass" id="alertCard"><b style="font-size:18px">⏰ Alert harga</b>
 <select id="aSym"><option>XAUUSD</option><option>BTC</option></select>
 <select id="aDir"><option value="atas">Naik ke atas</option><option value="bawah">Turun ke bawah</option></select>
 <input id="aPrice" type="number" inputmode="decimal" placeholder="Harga target, contoh 3650">
 <button class="btn" onclick="addAlert()">Pasang Alert</button><div id="alerts"></div>
-<p class="note">Alert tersimpan di perangkat ini, dicek saat Mini App terbuka.</p></div>
+<b>🗓 Jadwal laporan harian</b><input id="sched" type="time" value="07:00"><button class="btn" onclick="saveSched()">Simpan Jadwal</button><p class="note" id="schedNote"></p><p class="note">Alert tersimpan di perangkat ini, dicek saat Mini App terbuka.</p></div>
 <button class="btn" onclick="load()">↻ Refresh Harga</button>
 <p class="note">Sumber Binance Vision / CoinGecko / Kraken. Analisis teknikal otomatis, bukan saran keuangan.</p>
 <script>
 const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand();}
-let data={},prices={},cur='XAUUSD';
+let data={},prices={},cur='XAUUSD',tf='1h';
 const fmt=(n,d=2)=>n==null||isNaN(n)?'—':Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 function rsi(c,p=14){if(c.length<=p)return null;let g=0,l=0;for(let i=c.length-p;i<c.length;i++){const d=c[i]-c[i-1];d>0?g+=d:l-=d;}return l===0?100:100-100/(1+(g/p)/(l/p));}
 const sma=(c,p)=>c.length<p?null:c.slice(-p).reduce((a,b)=>a+b,0)/p;
@@ -73,7 +73,7 @@ function analyze(sym,label,candles,spot){
  if(price>s20&&s20>s50){bias='BULLISH';cls='bull';target=res[1]??res[0];invalid=sup[0];}
  else if(price<s20&&s20<s50){bias='BEARISH';cls='bear';}
  prices[sym]=price;
- return{sym,label,candles,price,chg:(price/dayAgo-1)*100,rsi:rsi(closes),s20,s50,res,sup,bias,cls,target,invalid};
+ const last24=candles.slice(-24);return{sym,label,candles,price,hi24:Math.max(...last24.map(x=>x.h)),lo24:Math.min(...last24.map(x=>x.l)),chg:(price/dayAgo-1)*100,rsi:rsi(closes),s20,s50,res,sup,bias,cls,target,invalid};
 }
 function show(sym){cur=sym;document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('on'));document.getElementById('tab-'+sym).classList.add('on');render();}
 function render(){
@@ -83,7 +83,7 @@ function render(){
  <div class="glass"><div class="row"><b>${d.label}</b><span class="bias ${d.cls}">${d.bias}</span></div>
  <div class="hero">${fmt(d.price,cur==='BTC'?0:2)}</div>
  <span class="chg ${d.chg>=0?'up':'down'}">${d.chg>=0?'▲ +':'▼ '}${fmt(d.chg)}% · 24 jam</span>
- <canvas id="chart" width="720" height="380"></canvas>
+ <div class="tabs" style="margin-top:12px;grid-template-columns:repeat(3,1fr)"><button class="tf" data-tf="1h" onclick="setTf('1h')">1H</button><button class="tf" data-tf="4h" onclick="setTf('4h')">4H</button><button class="tf" data-tf="1d" onclick="setTf('1d')">1D</button></div><canvas id="chart" width="720" height="380"></canvas>
  <div class="lbl"><span>Support ${fmt(d.sup[1],0)}</span><span>Resistance ${fmt(d.res[1],0)}</span></div>
  <div class="srbar"><div class="srdot" style="left:${pos}%"></div></div></div>
  <div class="glass"><div class="row"><b>RSI 14</b><b>${fmt(d.rsi,1)}</b></div>
@@ -96,8 +96,12 @@ function render(){
   <div class="box"><small>Support</small><b>${fmt(d.sup[0],0)} · ${fmt(d.sup[1],0)}</b></div>
   <div class="box"><small>SMA 20</small><b>${fmt(d.s20,0)}</b></div>
   <div class="box"><small>SMA 50</small><b>${fmt(d.s50,0)}</b></div>
+  <div class="box"><small>High 24j</small><b>${fmt(d.hi24,0)}</b></div>
+  <div class="box"><small>Low 24j</small><b>${fmt(d.lo24,0)}</b></div>
+  <div class="box"><small>Range 24j</small><b>${fmt(d.hi24-d.lo24,0)}</b></div>
+  <div class="box"><small>Volatilitas</small><b>${fmt((d.hi24-d.lo24)/d.price*100)}%</b></div>
  </div>`;
- draw(d.candles);
+ document.querySelectorAll('.tf').forEach(b=>b.classList.toggle('on',b.dataset.tf===tf));draw(d.candles);
 }
 function draw(candles){
  const cv=document.getElementById('chart');if(!cv)return;const ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
@@ -113,10 +117,21 @@ function draw(candles){
  const y1=Y(Math.max(x.o,x.c)),y2=Y(Math.min(x.o,x.c));ctx.fillRect(cx-bw*.3,y1,bw*.6,Math.max(3,y2-y1));});
  ctx.fillStyle='#a99f83';ctx.font='22px sans-serif';ctx.fillText(fmt(hi,0),10,28);ctx.fillText(fmt(lo,0),10,H-10);
 }
+function setTf(t){tf=t;load();}
+function saveSched(){localStorage.setItem('jn_sched',document.getElementById('sched').value);document.getElementById('schedNote').textContent='Jadwal tersimpan: '+document.getElementById('sched').value+' WIB tiap hari.';}
+async function showNews(){
+ document.getElementById('view').innerHTML='<div class="glass">Memuat news mingguan…</div>';
+ const feeds=['https://www.coindesk.com/arc/outboundfeeds/rss/','https://cointelegraph.com/rss','https://www.kitco.com/rss/kitconews.xml'];
+ let items=[];
+ for(const f of feeds){try{const j=await getJSON('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(f));items.push(...(j.items||[]));}catch(e){}}
+ const kw=/gold|xau|bitcoin|btc|crypto|fed|inflation|dollar|treasury|etf/i;
+ items=items.filter(x=>kw.test(x.title)).slice(0,8);
+ document.getElementById('view').innerHTML='<div class="glass"><b style="font-size:19px">📰 News Mingguan</b>'+(items.length?items.map(x=>`<p><a href="${x.link}" target="_blank" style="color:#f5c542;text-decoration:none;font-weight:700">${x.title}</a><br><small style="color:#a99f83">${(x.pubDate||'').slice(0,16)}</small></p>`).join(''):'<p class="err">News gagal dimuat, coba lagi.</p>')+'</div>';
+}
 async function load(){
  document.getElementById('time').textContent='memuat…';
- const xau=(async()=>{const[c,s]=await Promise.all([firstOk([()=>binance('PAXGUSDT','1d'),()=>kraken('PAXGUSD',1440),()=>cg('pax-gold',90)]),goldSpot()]);return analyze('XAUUSD','🥇 XAUUSD · Emas',c,s);})();
- const btc=(async()=>analyze('BTC','₿ BTC/USD',await firstOk([()=>binance('BTCUSDT','1h'),()=>kraken('XBTUSD',60),()=>cg('bitcoin',3)])))();
+ const xau=(async()=>{const[c,s]=await Promise.all([firstOk([()=>binance('PAXGUSDT',tf),()=>kraken('PAXGUSD',tf==='1d'?1440:tf==='4h'?240:60),()=>cg('pax-gold',90)]),goldSpot()]);return analyze('XAUUSD','🥇 XAUUSD · Emas',c,s);})();
+ const btc=(async()=>analyze('BTC','₿ BTC/USD',await firstOk([()=>binance('BTCUSDT',tf),()=>kraken('XBTUSD',tf==='1d'?1440:tf==='4h'?240:60),()=>cg('bitcoin',3)])))();
  const[a,b]=await Promise.allSettled([xau,btc]);
  if(a.status==='fulfilled')data.XAUUSD=a.value;if(b.status==='fulfilled')data.BTC=b.value;
  document.getElementById('time').textContent=new Date().toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB';
@@ -127,5 +142,5 @@ function renderAlerts(){document.getElementById('alerts').innerHTML=alerts.map((
 function addAlert(){const price=parseFloat(document.getElementById('aPrice').value);if(!price)return alert('Isi harga dulu');alerts.push({sym:document.getElementById('aSym').value,dir:document.getElementById('aDir').value,price});localStorage.setItem('jn_alerts',JSON.stringify(alerts));renderAlerts();}
 function delAlert(i){alerts.splice(i,1);localStorage.setItem('jn_alerts',JSON.stringify(alerts));renderAlerts();}
 function checkAlerts(){alerts.forEach(a=>{const p=prices[a.sym];if(p&&((a.dir==='atas'&&p>=a.price)||(a.dir==='bawah'&&p<=a.price))){const m=`⏰ ${a.sym} sekarang ${fmt(p,0)} — alert kena!`;tg?.showAlert?tg.showAlert(m):alert(m);}});}
-renderAlerts();load();setInterval(load,60000);
+renderAlerts();const sc=localStorage.getItem('jn_sched');if(sc){document.getElementById('sched').value=sc;document.getElementById('schedNote').textContent='Jadwal: '+sc+' WIB tiap hari.';}load();setInterval(load,60000);
 </script></body></html>
