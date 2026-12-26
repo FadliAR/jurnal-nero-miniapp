@@ -94,10 +94,10 @@ a{color:var(--yel)}
 <div class="tabs main"><button id="tab-Pair" onclick="showPairs()">Pair</button><button id="tab-XAUUSD" class="on" onclick="show('XAUUSD')">XAUUSD</button><button id="tab-BTC" onclick="show('BTC')">BTC</button><button id="tab-News" onclick="showNews()">News</button><button id="tab-Kalender" onclick="showCal()">Kalender</button><button id="tab-Signal" onclick="showSignal()">Signal</button><button id="tab-Analisa" onclick="showAnalisa()">Analisa</button><button id="tab-Jurnal" onclick="showJournal()">Jurnal</button><button id="tab-Referral" onclick="showReferral()">Referral</button></div>
 <div id="view"><div class="glass">Sebentar, lagi ambil harga terbaru…</div></div>
 <button class="btn" onclick="load()">Refresh harga</button>
-<p class="note">Data dari Binance Vision, Kraken, CoinGecko, dan Frankfurter (forex). Versi terminal-pro · menu analisa screenshot AI + pair · 26 Des 21:22 WIB. Ini bahan pantauan, bukan saran keuangan — keputusan tetap di tanganmu.</p>
+<p class="note">Data dari Binance Vision, Kraken, CoinGecko, dan Frankfurter (forex). Versi terminal-pro · analisa pilihan timeframe 1m–1D · 26 Des 21:27 WIB. Ini bahan pantauan, bukan saran keuangan — keputusan tetap di tanganmu.</p>
 <script>
 const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand();try{tg.disableVerticalSwipes();}catch(e){}}
-let data={},prices={},cur='XAUUSD',tf='1h',mode='chart',ws=null,wsKey='',viewN=60,pan=0,lastTickAt=0;
+let data={},prices={},cur='XAUUSD',tf='1h',anTf='1h',mode='chart',ws=null,wsKey='',viewN=60,pan=0,lastTickAt=0;
 const fmt=(n,d=2)=>n==null||isNaN(n)?'—':Number(n).toLocaleString('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d});
 const BROKERS=[{name:'HFM',url:'https://www.hfmtrade-ind.com/sv/id/?refid=30516598'},{name:'Valetax',url:'https://ma.valetax.com/p/5515306'}];
 const FOREX=['XAUUSD','XAGUSD','EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','NZDUSD','USDCAD','EURGBP','EURJPY','GBPJPY','AUDJPY','EURCHF','GBPCHF','CADJPY','CHFJPY','NZDJPY','EURAUD','GBPAUD','AUDNZD','USDSGD','USDHKD','USDZAR','USDMXN'];
@@ -388,8 +388,9 @@ function showAnalisa(){mode='analisa';setTab('Analisa');
  <div id="shotPrev"></div>
  <button class="btn" onclick="openBotAnalisa()">📸 Kirim Screenshot ke Bot</button></div>
  <div class="glass"><b style="font-size:17px">📈 Analisa Pair</b>
- <p class="note" style="font-size:14px;color:#c9d6df">Dihitung dari EMA, SMA, RSI, MACD timeframe ${tf.toUpperCase()}, tanpa kuota.</p>
+ <p class="note" style="font-size:14px;color:#c9d6df">Pilih pair + timeframe, dihitung dari EMA, SMA, RSI, MACD, tanpa kuota.</p>
  <select id="anPair" class="search">${opts}</select>
+ <div class="tabs" style="grid-template-columns:repeat(7,1fr);margin:8px 0">${['1m','5m','15m','30m','1h','4h','1d'].map(t=>`<button class="antf ${t===anTf?'on':''}" data-antf="${t}" onclick="setAnTf('${t}')">${t.toUpperCase()}</button>`).join('')}</div>
  <button class="btn" onclick="runAnalisaPair()">🔍 Analisa Pair Ini</button>
  <div id="anOut"></div></div>`;}
 function previewShot(inp){const f=inp.files&&inp.files[0];if(!f)return;
