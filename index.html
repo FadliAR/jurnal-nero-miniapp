@@ -348,32 +348,33 @@ function filterPairs(q){q=(q||'').toUpperCase();const f=a=>a.filter(x=>x.include
  (fx.length?`<p><b>💱 Forex & Metal (${fx.length})</b></p><div class="pairgrid">${fx.map(pairBtn).join('')}</div>`:'')+
  (cr.length?`<p><b>₿ Crypto (${cr.length})</b></p><div class="pairgrid">${cr.map(pairBtn).join('')}</div>`:'')+
  (!fx.length&&!cr.length?'<p class="err">Pair tidak ketemu.</p>':'');}
-function signalOf(d){
+function riskOf(sym,d){if(FOREX.includes(sym)){const pip=sym==='XAUUSD'?0.1:(sym==='XAGUSD'||sym.includes('JPY'))?0.01:0.0001;const usd=sym.includes('JPY')?200/d.price:sym==='XAGUSD'?10:2;return{dist:20*pip,label:`Risk: SL 20 pip · TP 40 pip · RR 1:2 · lot 0,01 ≈ $${fmt(usd,2)}`};}const dist=Math.max(d.candles.slice(-14).reduce((a,x)=>a+(x.h-x.l),0)/Math.min(14,d.candles.length),d.price*0.002);return{dist,label:`Risk: SL ${fmt(dist/d.price*100,2)}% harga · TP ${fmt(dist*2/d.price*100,2)}% · RR 1:2`};}
+function signalOf(d,sym){
  const closes=d.candles.map(x=>x.c);let score=0;const why=[];
  if(d.ema9>d.ema21){score++;why.push('EMA9>EMA21');}else{score--;why.push('EMA9<EMA21');}
  if(d.price>d.s20){score++;why.push('harga>SMA20');}else{score--;why.push('harga<SMA20');}
  if(d.s20>d.s50){score++;why.push('SMA20>SMA50');}else{score--;why.push('SMA20<SMA50');}
  if(d.macdHist>0){score++;why.push('MACD positif');}else{score--;why.push('MACD negatif');}
  if(d.rsi>55){score++;why.push('RSI '+fmt(d.rsi,0));}else if(d.rsi<45){score--;why.push('RSI '+fmt(d.rsi,0));}
- const atr=Math.max(d.candles.slice(-14).reduce((a,x)=>a+(x.h-x.l),0)/Math.min(14,d.candles.length),d.price*0.002);
+ const rk=riskOf(sym||cur,d),atr=rk.dist;
  const dir=score>=2?'BUY':score<=-2?'SELL':'NETRAL';
  const sl=dir==='BUY'?d.price-atr:dir==='SELL'?d.price+atr:null;
  const tp=dir==='BUY'?d.price+2*atr:dir==='SELL'?d.price-2*atr:null;
- return{dir,score,why,entry:d.price,sl,tp,atr};
+ return{dir,score,why,entry:d.price,sl,tp,atr,risk:rk.label};
 }
 async function showSignal(){mode='signal';setTab('Signal');
  document.getElementById('view').innerHTML='<div class="glass">Sebentar, lagi hitung signal…</div>';
  const syms=['XAUUSD','BTC','ETH','SOL','EURUSD','GBPUSD','USDJPY','XRP'];
  await Promise.allSettled(syms.map(async s=>{if(!data[s])await loadPair(s);}));
  if(mode!=='signal')return;
- const cards=syms.filter(s=>data[s]).map(s=>{const d=data[s],g=signalOf(d),dec=decOf(s);
+ const cards=syms.filter(s=>data[s]).map(s=>{const d=data[s],g=signalOf(d,s),dec=decOf(s);
   const col=g.dir==='BUY'?'#00e676':g.dir==='SELL'?'#ff5252':'#ffd740';
   return `<div class="sigcard"><div class="row"><b>${s}</b><b style="color:${col}">${g.dir==='BUY'?'🟢 BUY':g.dir==='SELL'?'🔴 SELL':'🟡 NETRAL'}</b></div>
   <p class="note" style="font-size:13px;color:#c9d6df">Harga ${fmt(d.price,dec)} · skor ${g.score>0?'+':''}${g.score}/5 · ${g.why.join(' · ')}</p>
-  ${g.dir!=='NETRAL'?`<p>Entry <b>${fmt(g.entry,dec)}</b> · SL <b style="color:#ff5252">${fmt(g.sl,dec)}</b> · TP <b style="color:#00e676">${fmt(g.tp,dec)}</b> · RR 1:2</p>`:'<p class="note">Belum ada arah jelas, sabar tunggu konfirmasi.</p>'}
+  ${g.dir!=='NETRAL'?`<p>Entry <b>${fmt(g.entry,dec)}</b> · SL <b style="color:#ff5252">${fmt(g.sl,dec)}</b> · TP <b style="color:#00e676">${fmt(g.tp,dec)}</b></p><p class="note">${g.risk}</p>`:'<p class="note">Belum ada arah jelas, sabar tunggu konfirmasi.</p>'}
   <button class="chartbtn" onclick="show('${s}')">📈 Lihat Chart ${s}</button></div>`;}).join('');
  document.getElementById('view').innerHTML=`<div class="glass"><b style="font-size:19px">🎯 Signal Trade</b>
- <p class="note">Dihitung dari EMA, SMA, RSI, MACD timeframe ${tf.toUpperCase()}. SL 1× ATR, TP 2× ATR. Ini bahan pantauan, bukan saran keuangan — tunggu candle konfirmasi, jaga risk.</p>${cards}</div>`;}
+ <p class="note">Dihitung dari EMA, SMA, RSI, MACD timeframe ${tf.toUpperCase()}. Forex SL 20 pip, TP 40 pip, RR 1:2. Ini bahan pantauan, bukan saran keuangan — tunggu candle konfirmasi, jaga risk.</p>${cards}</div>`;}
 
 function showAnalisa(){mode='analisa';setTab('Analisa');
  const opts=[...FOREX,...CRYPTO].map(x=>`<option ${x===cur?'selected':''}>${x}</option>`).join('');
@@ -399,7 +400,7 @@ function openBotAnalisa(){const u='https://t.me/bossnerobot';
 async function runAnalisaPair(){const sym=document.getElementById('anPair').value,out=document.getElementById('anOut');
  out.innerHTML='<p class="note">Sebentar, lagi hitung '+sym+'…</p>';
  try{if(!data[sym])await loadPair(sym);}catch(e){out.innerHTML='<p class="err">Data '+sym+' gagal dimuat, coba lagi.</p>';return;}
- const d=data[sym],g=signalOf(d),dec=decOf(sym);
+ const d=data[sym],g=signalOf(d,sym),dec=decOf(sym);
  const col=g.dir==='BUY'?'#00e676':g.dir==='SELL'?'#ff5252':'#ffd740';
  const bias=g.dir==='BUY'?'🟢 BULLISH':g.dir==='SELL'?'🔴 BEARISH':'🟡 NETRAL';
  const tp2=g.dir==='BUY'?Math.max(d.res[1]??d.res[0],d.price+3*g.atr):g.dir==='SELL'?Math.min(d.sup[1]??d.sup[0],d.price-3*g.atr):null;
@@ -408,7 +409,7 @@ async function runAnalisaPair(){const sym=document.getElementById('anPair').valu
  <p class="note" style="font-size:13px;color:#c9d6df">Harga ${fmt(d.price,dec)} · skor ${g.score>0?'+':''}${g.score}/5 · ${g.why.join(' · ')}</p>
  <p class="note" style="font-size:13px;color:#c9d6df">EMA9 ${fmt(d.ema9,dec)} · EMA21 ${fmt(d.ema21,dec)} · SMA20 ${fmt(d.s20,dec)} · SMA50 ${fmt(d.s50,dec)} · RSI ${fmt(d.rsi,1)} · MACD hist ${fmt(d.macdHist,dec)}</p>
  <p>Support <b>${fmt(d.sup[0],dec)}</b> · Resistance <b>${fmt(d.res[1]??d.res[0],dec)}</b></p>
- ${g.dir!=='NETRAL'?`<p>Zona entry <b>${fmt(g.entry,dec)}</b> · SL <b style="color:#ff5252">${fmt(g.sl,dec)}</b> · TP1 <b style="color:#00e676">${fmt(g.tp,dec)}</b> · TP2 <b style="color:#00e676">${fmt(tp2,dec)}</b> · RR 1:2</p>
+ ${g.dir!=='NETRAL'?`<p>Zona entry <b>${fmt(g.entry,dec)}</b> · SL <b style="color:#ff5252">${fmt(g.sl,dec)}</b> · TP1 <b style="color:#00e676">${fmt(g.tp,dec)}</b> · TP2 <b style="color:#00e676">${fmt(tp2,dec)}</b></p><p class="note">${g.risk}</p>
  <p class="note">Invalid: ${g.dir==='BUY'?'close di bawah support '+fmt(d.sup[0],dec):'close di atas resistance '+fmt(d.res[1]??d.res[0],dec)}</p>`
  :'<p class="note">Belum ada arah jelas — jangan entry di tengah range, tunggu break + candle konfirmasi.</p>'}
  <button class="chartbtn" onclick="show('${sym}')">📈 Lihat Chart ${sym}</button>
