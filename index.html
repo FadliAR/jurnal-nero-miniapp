@@ -10,7 +10,7 @@ body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;col
 .live:before{content:"● ";animation:pulse 1.6s infinite}@keyframes pulse{50%{opacity:.25}}
 h1{font-size:30px;margin:8px 0 2px;letter-spacing:.5px}h1 span{color:#f5c542}
 .sub{color:#a99f83;font-size:13px;margin-bottom:16px}
-.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:rgba(255,255,255,.05);border:1px solid rgba(245,197,66,.18);padding:6px;border-radius:16px;backdrop-filter:blur(12px)}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;background:rgba(255,255,255,.05);border:1px solid rgba(245,197,66,.18);padding:6px;border-radius:16px;backdrop-filter:blur(12px)}
 .tabs button{border:0;border-radius:12px;padding:13px;background:transparent;color:#cfc4a3;font-weight:800;font-size:16px;transition:.25s}
 .tabs button.on{background:linear-gradient(135deg,#ffe08a,#f5c542);color:#1a1200;box-shadow:0 6px 20px rgba(245,197,66,.35)}
 .glass{background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid rgba(245,197,66,.16);border-radius:22px;padding:18px;margin:14px 0;backdrop-filter:blur(14px);box-shadow:0 14px 36px rgba(0,0,0,.45);animation:rise .5s ease both}
@@ -41,7 +41,7 @@ select,input{width:100%;padding:13px;border-radius:14px;border:1px solid rgba(24
 <div class="top"><div class="logo">◆ JURNAL NERO</div><div class="live">LIVE</div></div>
 <h1>Pasar <span>Global</span></h1>
 <div class="sub">XAUUSD & BTC · <span id="time">memuat…</span></div>
-<div class="tabs"><button id="tab-XAUUSD" class="on" onclick="show('XAUUSD')">🥇 XAUUSD</button><button id="tab-BTC" onclick="show('BTC')">₿ BTC</button><button onclick="showNews()">📰 News</button><button onclick="document.getElementById('alertCard').scrollIntoView({behavior:'smooth'})">⏰ Alert</button></div>
+<div class="tabs"><button id="tab-XAUUSD" class="on" onclick="show('XAUUSD')">🥇 XAUUSD</button><button id="tab-BTC" onclick="show('BTC')">₿ BTC</button><button onclick="showNews()">📰 News</button><button onclick="showCal()">📅 Kalender</button><button onclick="document.getElementById('alertCard').scrollIntoView({behavior:'smooth'})">⏰ Alert</button></div>
 <div id="view"><div class="glass">Memuat harga live…</div></div>
 <div class="glass" id="alertCard"><b style="font-size:18px">⏰ Alert harga</b>
 <select id="aSym"><option>XAUUSD</option><option>BTC</option></select>
@@ -100,7 +100,7 @@ function render(){
   <div class="box"><small>Low 24j</small><b>${fmt(d.lo24,0)}</b></div>
   <div class="box"><small>Range 24j</small><b>${fmt(d.hi24-d.lo24,0)}</b></div>
   <div class="box"><small>Volatilitas</small><b>${fmt((d.hi24-d.lo24)/d.price*100)}%</b></div>
- </div>`;
+ </div><div class="glass"><b>📅 Analisa Daily</b><p class="note" style="font-size:14px;color:#e8dcbc">Bias <b>${d.bias}</b> · zona pantau ${fmt(d.sup[0],0)}–${fmt(d.res[0],0)}. Break ${fmt(d.res[0],0)} buka jalan ke ${fmt(d.res[1],0)}; jebol ${fmt(d.sup[0],0)} buka jalan ke ${fmt(d.sup[1],0)}. RSI ${fmt(d.rsi,1)} ${d.rsi>70?'overbought, rawan koreksi':d.rsi<30?'oversold, rawan rebound':'netral'}. Hindari entry mepet rilis high-impact — cek tab Kalender.</p></div>`;
  document.querySelectorAll('.tf').forEach(b=>b.classList.toggle('on',b.dataset.tf===tf));draw(d.candles);
 }
 function draw(candles){
@@ -125,8 +125,19 @@ async function showNews(){
  let items=[];
  for(const f of feeds){try{const j=await getJSON('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(f));items.push(...(j.items||[]));}catch(e){}}
  const kw=/gold|xau|bitcoin|btc|crypto|fed|inflation|dollar|treasury|etf/i;
- items=items.filter(x=>kw.test(x.title)).slice(0,8);
- document.getElementById('view').innerHTML='<div class="glass"><b style="font-size:19px">📰 News Mingguan</b>'+(items.length?items.map(x=>`<p><a href="${x.link}" target="_blank" style="color:#f5c542;text-decoration:none;font-weight:700">${x.title}</a><br><small style="color:#a99f83">${(x.pubDate||'').slice(0,16)}</small></p>`).join(''):'<p class="err">News gagal dimuat, coba lagi.</p>')+'</div>';
+ items=items.filter(x=>kw.test(x.title)).slice(0,8);const tot=items.reduce((a,x)=>a+sentiment(x.title)[1],0);
+ document.getElementById('view').innerHTML='<div class="glass"><b style="font-size:19px">📰 News Mingguan</b>'+(items.length?items.map(x=>`<p><a href="${x.link}" target="_blank" style="color:#f5c542;text-decoration:none;font-weight:700">${x.title}</a><br><small style="color:#a99f83">${(x.pubDate||'').slice(0,16)} · ${sentiment(x.title)[0]}</small></p>`).join(''):'<p class="err">News gagal dimuat, coba lagi.</p>')+`<p class="note" style="font-size:14px;color:#e8dcbc">🧭 Analisa news: sentimen ${tot>0?'🟢 condong BULLISH':tot<0?'🔴 condong BEARISH':'🟡 NETRAL'} (skor ${tot}). Dolar/Fed hawkish menekan XAU & BTC; rate-cut/safe-haven angkat XAU, inflow ETF angkat BTC.</p></div>`;
+}
+const BULL=['surge','rally','record','gain','rise','jump','soar','bullish','inflow','rate cut','safe haven'],BEAR=['drop','fall','crash','plunge','selloff','bearish','outflow','ban','hack','hawkish'];
+function sentiment(t){t=t.toLowerCase();const b=BULL.filter(w=>t.includes(w)).length,r=BEAR.filter(w=>t.includes(w)).length;return[s=b>r?'🟢 Bullish':r>b?'🔴 Bearish':'🟡 Netral',b-r];}
+async function showCal(){
+ document.getElementById('view').innerHTML='<div class="glass">Memuat kalender forex…</div>';
+ try{
+  const ev=await getJSON('https://nfs.faireconomy.media/ff_calendar_thisweek.json');
+  const now=Date.now()-6*3600e3;
+  const rows=ev.filter(e=>['High','Medium'].includes(e.impact)&&new Date(e.date)>now).sort((a,b)=>new Date(a.date)-new Date(b.date)).slice(0,15);
+  document.getElementById('view').innerHTML='<div class="glass"><b style="font-size:19px">📅 Kalender Forex</b><p class="note">Jam WIB · 🔴 High · 🟠 Medium</p>'+rows.map(e=>{const d=new Date(e.date);return `<p>${e.impact==='High'?'🔴':'🟠'} <b>${d.toLocaleString('id-ID',{timeZone:'Asia/Jakarta',weekday:'short',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})} WIB</b> [${e.country}] ${e.title}${e.forecast?' · F '+e.forecast:''}${e.previous?' · P '+e.previous:''}</p>`;}).join('')+'<p class="note">Sumber ForexFactory. XAU/BTC paling sensitif data USD.</p></div>';
+ }catch(e){document.getElementById('view').innerHTML='<div class="glass err">Kalender gagal dimuat.</div>';}
 }
 async function load(){
  document.getElementById('time').textContent='memuat…';
