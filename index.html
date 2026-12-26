@@ -92,7 +92,7 @@ a{color:var(--yel)}
 <div class="tabs main"><button id="tab-Pair" onclick="showPairs()">Pair</button><button id="tab-XAUUSD" class="on" onclick="show('XAUUSD')">XAUUSD</button><button id="tab-BTC" onclick="show('BTC')">BTC</button><button id="tab-Kalender" onclick="showCal()">Kalender</button><button id="tab-Signal" onclick="showSignal()">Signal</button><button id="tab-Analisa" onclick="showAnalisa()">Analisa</button><button id="tab-Jurnal" onclick="showJournal()">Jurnal</button><button id="tab-Referral" onclick="showReferral()">Referral</button></div>
 <div id="view"><div class="glass">Sebentar, lagi ambil harga terbaru…</div></div>
 <button class="btn" onclick="load()">Refresh harga</button>
-<p class="note">Data dari Binance Vision, Kraken, CoinGecko, dan Frankfurter (forex). Versi terminal-pro · tanpa News & Lot Calculator · 26 Des 21:28 WIB. Ini bahan pantauan, bukan saran keuangan — keputusan tetap di tanganmu.</p>
+<p class="note">Data dari Binance Vision, Kraken, CoinGecko, dan Frankfurter (forex). Versi terminal-pro · satu menu Analisa · tanpa News & Lot Calculator · 26 Des 21:29 WIB. Ini bahan pantauan, bukan saran keuangan — keputusan tetap di tanganmu.</p>
 <script>
 const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand();try{tg.disableVerticalSwipes();}catch(e){}}
 let data={},prices={},cur='XAUUSD',tf='1h',anTf='1h',mode='chart',ws=null,wsKey='',viewN=60,pan=0,lastTickAt=0;
@@ -378,14 +378,14 @@ async function showSignal(){mode='signal';setTab('Signal');
 function showAnalisa(){mode='analisa';setTab('Analisa');
  const opts=[...FOREX,...CRYPTO].map(x=>`<option ${x===cur?'selected':''}>${x}</option>`).join('');
  document.getElementById('view').innerHTML=`
- <div class="glass"><b style="font-size:19px">🔍 Menu Analisa</b>
- <p class="note" style="font-size:14px;color:#c9d6df">Dua cara: analisa screenshot chart pakai AI, atau analisa pair dari indikator.</p></div>
- <div class="glass"><b style="font-size:17px">📸 Analisa Screenshot Chart AI</b>
+ <div class="glass"><b style="font-size:19px">🔍 Analisa</b>
+ <p class="note" style="font-size:14px;color:#c9d6df">Satu menu: kirim screenshot chart buat dibaca AI, atau pilih pair + timeframe buat analisa indikator.</p>
+ <b style="font-size:17px">📸 Screenshot Chart AI</b>
  <p class="note" style="font-size:14px;color:#c9d6df">Pilih screenshot chart-mu buat pratinjau, lalu kirim foto itu ke bot <b>@bossnerobot</b> — AI di bot yang bacakan tren, support/resistance, bias, zona entry, SL/TP, dan invalid-nya. Kuota 15x per hari.</p>
  <input type="file" accept="image/*" class="search" onchange="previewShot(this)">
  <div id="shotPrev"></div>
- <button class="btn" onclick="openBotAnalisa()">📸 Kirim Screenshot ke Bot</button></div>
- <div class="glass"><b style="font-size:17px">📈 Analisa Pair</b>
+ <button class="btn" onclick="openBotAnalisa()">📸 Kirim Screenshot ke Bot</button>
+ <div style="height:16px"></div><b style="font-size:17px">📈 Pair + Timeframe</b>
  <p class="note" style="font-size:14px;color:#c9d6df">Pilih pair + timeframe, dihitung dari EMA, SMA, RSI, MACD, tanpa kuota.</p>
  <select id="anPair" class="search">${opts}</select>
  <div class="tabs" style="grid-template-columns:repeat(7,1fr);margin:8px 0">${['1m','5m','15m','30m','1h','4h','1d'].map(t=>`<button class="antf ${t===anTf?'on':''}" data-antf="${t}" onclick="setAnTf('${t}')">${t.toUpperCase()}</button>`).join('')}</div>
