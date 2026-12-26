@@ -21,7 +21,7 @@ h1{font-size:32px;font-weight:800;margin:8px 0 2px;letter-spacing:.5px}h1 span{c
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .bias{font-weight:900;padding:6px 13px;border-radius:999px;font-size:12px;letter-spacing:1px}
 .bull{background:#12351f;color:#4ade80}.bear{background:#3a1414;color:#f87171}.neut{background:#2a2415;color:#f5c542}
-canvas{width:100%;height:320px;display:block;margin-top:8px;background:linear-gradient(180deg,rgba(0,0,0,.45),rgba(0,0,0,.15));border:1px solid rgba(245,197,66,.14);border-radius:18px}
+canvas{width:100%;height:320px;touch-action:none;display:block;margin-top:8px;background:linear-gradient(180deg,rgba(0,0,0,.45),rgba(0,0,0,.15));border:1px solid rgba(245,197,66,.14);border-radius:18px}
 .ohlc{display:flex;gap:12px;flex-wrap:wrap;color:#a99f83;font-size:12px;margin-top:8px;font-variant-numeric:tabular-nums}.ohlc b{color:#f7efdb}
 .book{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}.book div{background:rgba(0,0,0,.35);border-radius:12px;padding:9px;text-align:center}.book small{display:block;color:#a99f83;font-size:10px;letter-spacing:1px}.book b{font-variant-numeric:tabular-nums}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -37,6 +37,7 @@ canvas{width:100%;height:320px;display:block;margin-top:8px;background:linear-gr
 select,input{width:100%;padding:13px;border-radius:14px;border:1px solid rgba(245,197,66,.2);background:rgba(0,0,0,.4);color:#f7efdb;margin:6px 0;font-size:16px}
 .note{color:#8d8266;font-size:12px;line-height:1.55}
 .err{color:#f87171}
+.chartwrap{position:relative}.zbtns{position:absolute;right:10px;top:18px;display:flex;flex-direction:column;gap:6px;z-index:3}.zbtns button{width:38px;height:38px;border-radius:12px;border:1px solid rgba(245,197,66,.35);background:rgba(7,8,13,.82);color:#f5c542;font-size:19px;font-weight:900;cursor:pointer;touch-action:manipulation}.zbtns button:active{background:#f5c542;color:#1a1200}
 </style></head><body>
 <div class="top"><div class="logo">◆ JURNAL NERO</div><div class="live" id="liveBadge">LIVE</div></div>
 <h1>Pasar <span>hari ini</span></h1>
@@ -45,10 +46,10 @@ select,input{width:100%;padding:13px;border-radius:14px;border:1px solid rgba(24
 <div id="view"><div class="glass">Sebentar, lagi ambil harga terbaru…</div></div>
 <div class="glass"><b style="font-size:17px">Jadwal rekapan harian</b><p class="note">Rekapan hari ini — harga, bias, news, kalender besok — dikirim ke bot tiap jam segini. Atur juga bisa lewat /jadwal di bot, lihat rekapan sekarang lewat tombol Rekapan.</p><input id="sched" type="time" value="07:00"><button class="btn" onclick="saveSched()">Simpan jadwal</button><p class="note" id="schedNote"></p></div>
 <button class="btn" onclick="load()">Refresh harga</button>
-<p class="note">Data dari Binance Vision, Kraken, dan CoinGecko. Versi live-2 · 26 Des 19:30 WIB. Ini bahan pantauan, bukan saran keuangan — keputusan tetap di tanganmu.</p>
+<p class="note">Data dari Binance Vision, Kraken, dan CoinGecko. Versi live-3 zoom · 26 Des 19:35 WIB. Ini bahan pantauan, bukan saran keuangan — keputusan tetap di tanganmu.</p>
 <script>
 const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand();}
-let data={},prices={},cur='XAUUSD',tf='1h',mode='chart',ws=null,wsKey='';
+let data={},prices={},cur='XAUUSD',tf='1h',mode='chart',ws=null,wsKey='',viewN=60,pan=0,lastTickAt=0;
 const fmt=(n,d=2)=>n==null||isNaN(n)?'—':Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 function rsi(c,p=14){if(c.length<=p)return null;let g=0,l=0;for(let i=c.length-p;i<c.length;i++){const d=c[i]-c[i-1];d>0?g+=d:l-=d;}return l===0?100:100-100/(1+(g/p)/(l/p));}
 const sma=(c,p)=>c.length<p?null:c.slice(-p).reduce((a,b)=>a+b,0)/p;
@@ -56,6 +57,9 @@ async function getJSON(u){const c=new AbortController(),t=setTimeout(()=>c.abort
 async function binance(s,i){const j=await getJSON(`https://data-api.binance.vision/api/v3/klines?symbol=${s}&interval=${i}&limit=500`);return j.map(x=>({o:+x[1],h:+x[2],l:+x[3],c:+x[4]}));}
 async function kraken(p,i){const j=await getJSON(`https://api.kraken.com/0/public/OHLC?pair=${p}&interval=${i}`);const k=Object.keys(j.result).find(x=>x!=='last');return j.result[k].map(x=>({o:+x[1],h:+x[2],l:+x[3],c:+x[4]}));}
 async function cg(id,d){const j=await getJSON(`https://api.coingecko.com/api/v3/coins/${id}/market_chart?vs_currency=usd&days=${d}`);const p=j.prices.map(x=>x[1]);return p.map((c,i)=>({o:p[i-1]??c,h:Math.max(c,p[i-1]??c),l:Math.min(c,p[i-1]??c),c}));}
+async function cgCandles(id,t){const days={'1m':1,'5m':1,'15m':1,'30m':1,'1h':7,'4h':30,'1d':90}[t]||7,agg={'1m':1,'5m':1,'15m':3,'30m':6,'1h':1,'4h':4,'1d':1}[t]||1;
+ const j=await getJSON(`https://api.coingecko.com/api/v3/coins/${id}/market_chart?vs_currency=usd&days=${days}`);const pts=j.prices.map(x=>x[1]);const out=[];
+ for(let i=0;i<pts.length;i+=agg){const g=pts.slice(i,i+agg);out.push({o:g[0],h:Math.max(...g),l:Math.min(...g),c:g.at(-1)});}return out;}
 async function firstOk(f){let e;for(const x of f){try{const v=await x();if(v?.length>10)return v;}catch(err){e=err;}}throw e;}
 async function goldSpot(){try{const j=await getJSON('https://api.gold-api.com/price/XAU');if(j.price)return +j.price;}catch(e){}try{const j=await getJSON('https://api.coingecko.com/api/v3/simple/price?ids=pax-gold&vs_currencies=usd');return j['pax-gold'].usd;}catch(e){return null;}}
 function analyze(sym,label,candles,spot){
@@ -78,7 +82,7 @@ function render(){
  <div class="glass"><div class="row"><b>${d.label}</b><span class="bias ${d.cls}">${d.bias}</span></div>
  <div class="hero" id="heroPrice">${fmt(d.price,cur==='BTC'?0:2)}</div>
  <span id="heroChg" class="chg ${d.chg>=0?'up':'down'}">${d.chg>=0?'▲ +':'▼ '}${fmt(d.chg)}% · 24 jam terakhir</span>
- <div class="tabs" style="margin-top:12px;grid-template-columns:repeat(7,1fr)"><button class="tf" data-tf="1m" onclick="setTf('1m')">1m</button><button class="tf" data-tf="5m" onclick="setTf('5m')">5m</button><button class="tf" data-tf="15m" onclick="setTf('15m')">15m</button><button class="tf" data-tf="30m" onclick="setTf('30m')">30m</button><button class="tf" data-tf="1h" onclick="setTf('1h')">1H</button><button class="tf" data-tf="4h" onclick="setTf('4h')">4H</button><button class="tf" data-tf="1d" onclick="setTf('1d')">1D</button></div><canvas id="chart" width="720" height="380"></canvas>
+ <div class="tabs" style="margin-top:12px;grid-template-columns:repeat(7,1fr)"><button class="tf" data-tf="1m" onclick="setTf('1m')">1m</button><button class="tf" data-tf="5m" onclick="setTf('5m')">5m</button><button class="tf" data-tf="15m" onclick="setTf('15m')">15m</button><button class="tf" data-tf="30m" onclick="setTf('30m')">30m</button><button class="tf" data-tf="1h" onclick="setTf('1h')">1H</button><button class="tf" data-tf="4h" onclick="setTf('4h')">4H</button><button class="tf" data-tf="1d" onclick="setTf('1d')">1D</button></div><div class="chartwrap"><canvas id="chart" width="720" height="380"></canvas><div class="zbtns"><button onclick="zoomChart(0.7)" aria-label="Zoom in">+</button><button onclick="zoomChart(1.45)" aria-label="Zoom out">−</button><button onclick="resetView()" aria-label="Kembali live" style="font-size:15px">⟳</button></div></div><p class="note" style="margin:4px 0 0">Cubit buat zoom · geser buat lihat candle lama · ⟳ balik ke live</p>
  <div class="ohlc" id="ohlc"></div><div class="book"><div><small>BID</small><b id="bid" style="color:#4ade80">—</b></div><div><small>SPREAD</small><b id="spread">—</b></div><div><small>ASK</small><b id="ask" style="color:#f87171">—</b></div></div>
  <div class="lbl" style="margin-top:10px"><span>Support ${fmt(d.sup[1],0)}</span><span>Resistance ${fmt(d.res[1],0)}</span></div>
  <div class="srbar"><div class="srdot" style="left:${pos}%"></div></div></div>
@@ -105,7 +109,7 @@ function draw(candles){
  const dpr=Math.min(window.devicePixelRatio||1,2),cw=cv.clientWidth||340,ch=320;
  if(cv.width!==Math.round(cw*dpr)||cv.height!==Math.round(ch*dpr)){cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr);}
  const ctx=cv.getContext('2d'),W=cw,H=ch;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
- let c=candles.slice(-60);if(dispPrice!=null&&c.length){c=c.slice();const L={...c.at(-1)};L.c=dispPrice;L.h=Math.max(L.h,dispPrice);L.l=Math.min(L.l,dispPrice);c[c.length-1]=L;}const hi=Math.max(...c.map(x=>x.h)),lo=Math.min(...c.map(x=>x.l)),pad=(hi-lo)*.1||1;
+ pan=Math.max(0,Math.min(pan,Math.max(0,candles.length-10)));const end=candles.length-pan;let c=candles.slice(Math.max(0,end-viewN),end);if(!c.length)c=candles.slice(-60);if(dispPrice!=null&&c.length){c=c.slice();const L={...c.at(-1)};L.c=dispPrice;L.h=Math.max(L.h,dispPrice);L.l=Math.min(L.l,dispPrice);c[c.length-1]=L;}const hi=Math.max(...c.map(x=>x.h)),lo=Math.min(...c.map(x=>x.l)),pad=(hi-lo)*.1||1;
  const Y=v=>H-((v-lo+pad)/(hi-lo+2*pad))*H,bw=W/c.length;
  ctx.strokeStyle='rgba(245,197,66,.12)';for(let i=1;i<4;i++){ctx.beginPath();ctx.moveTo(0,H*i/4);ctx.lineTo(W,H*i/4);ctx.stroke();}
  ctx.beginPath();c.forEach((x,i)=>{const px=i*bw+bw/2;i?ctx.lineTo(px,Y(x.c)):ctx.moveTo(px,Y(x.c));});
@@ -121,14 +125,28 @@ function draw(candles){
  ctx.fillStyle='#a99f83';ctx.font='11px sans-serif';ctx.fillText(fmt(hi,0),6,15);ctx.fillText(fmt(lo,0),6,H-6);
  const oc=document.getElementById('ohlc'),L=c.at(-1);if(oc)oc.innerHTML=`<span>O <b>${fmt(L.o)}</b></span><span>H <b>${fmt(L.h)}</b></span><span>L <b>${fmt(L.l)}</b></span><span>C <b>${fmt(L.c)}</b></span><span>${tf.toUpperCase()} · Binance live</span>`;
 }
+function zoomChart(f){viewN=Math.round(Math.max(12,Math.min(240,viewN*f)));if(data[cur])draw(data[cur].candles);}
+function resetView(){viewN=60;pan=0;if(data[cur])draw(data[cur].candles);}
+document.addEventListener('touchstart',e=>{const cv=document.getElementById('chart');if(!cv||e.target!==cv)return;
+ if(e.touches.length===2){cv._pinch=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);cv._vn=viewN;}
+ else if(e.touches.length===1){cv._x=e.touches[0].clientX;cv._pan=pan;}},{passive:true});
+document.addEventListener('touchmove',e=>{const cv=document.getElementById('chart');if(!cv||e.target!==cv||!data[cur])return;e.preventDefault();
+ const bw=(cv.clientWidth||340)/viewN;
+ if(e.touches.length===2&&cv._pinch){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);viewN=Math.round(Math.max(12,Math.min(240,cv._vn*cv._pinch/Math.max(20,d))));draw(data[cur].candles);}
+ else if(e.touches.length===1&&cv._x!=null){pan=Math.round(cv._pan+(e.touches[0].clientX-cv._x)/bw);draw(data[cur].candles);}},{passive:false});
+document.addEventListener('wheel',e=>{const cv=document.getElementById('chart');if(!cv||e.target!==cv)return;e.preventDefault();zoomChart(e.deltaY>0?1.18:0.85);},{passive:false});
+let _drag=null;
+document.addEventListener('pointerdown',e=>{const cv=document.getElementById('chart');if(cv&&e.target===cv&&e.pointerType==='mouse')_drag={x:e.clientX,pan};});
+document.addEventListener('pointermove',e=>{if(!_drag||!data[cur])return;const cv=document.getElementById('chart');pan=Math.round(_drag.pan+(e.clientX-_drag.x)/((cv.clientWidth||340)/viewN));draw(data[cur].candles);});
+document.addEventListener('pointerup',()=>_drag=null);
 let loadSeq=0;
-async function setTf(t){if(t===tf&&data[cur])return;tf=t;wsKey='';dispPrice=null;
+async function setTf(t){if(t===tf&&data[cur])return;tf=t;wsKey='';dispPrice=null;viewN=60;pan=0;
  document.querySelectorAll('.tf').forEach(b=>b.classList.toggle('on',b.dataset.tf===tf));
  const oc=document.getElementById('ohlc');if(oc)oc.innerHTML='<span>Memuat '+t.toUpperCase()+'…</span>';
  const seq=++loadSeq,sym=cur;
  try{
-  if(sym==='BTC'){data.BTC=analyze('BTC','BTC/USD',await firstOk([()=>binance('BTCUSDT',tf),()=>kraken('XBTUSD',{'1m':1,'5m':5,'15m':15,'30m':30,'1h':60,'4h':240,'1d':1440}[tf])]));}
-  else{const[c,s]=await Promise.all([firstOk([()=>binance('PAXGUSDT',tf),()=>kraken('PAXGUSD',{'1m':1,'5m':5,'15m':15,'30m':30,'1h':60,'4h':240,'1d':1440}[tf])]),goldSpot()]);data.XAUUSD=analyze('XAUUSD','XAUUSD · Emas',c,s);}
+  if(sym==='BTC'){data.BTC=analyze('BTC','BTC/USD',await firstOk([()=>binance('BTCUSDT',tf),()=>kraken('XBTUSD',{'1m':1,'5m':5,'15m':15,'30m':30,'1h':60,'4h':240,'1d':1440}[tf]),()=>cgCandles('bitcoin',tf)]));}
+  else{const[c,s]=await Promise.all([firstOk([()=>binance('PAXGUSDT',tf),()=>kraken('PAXGUSD',{'1m':1,'5m':5,'15m':15,'30m':30,'1h':60,'4h':240,'1d':1440}[tf]),()=>cgCandles('pax-gold',tf)]),goldSpot()]);data.XAUUSD=analyze('XAUUSD','XAUUSD · Emas',c,s);}
  }catch(e){if(oc)oc.innerHTML='<span class="err">Gagal memuat '+t.toUpperCase()+', coba lagi</span>';return;}
  if(seq!==loadSeq||mode!=='chart'||cur!==sym)return;
  render();connectWS();
@@ -181,6 +199,27 @@ function addTrade(){
  if(!t.entry||isNaN(t.pnl))return alert('Isi entry dan PnL dulu');
  trades.unshift(t);saveTrades();showJournal();
 }
+
+function csvCell(v){v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+function exportCSV(){
+ if(!trades.length)return alert('Belum ada trade tercatat');
+ const by={};trades.forEach(t=>{const d=new Date(t.date).toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'});(by[d]=by[d]||[]).push(t);});
+ let rows=[['REKAPAN HARIAN'],['Tanggal','Jumlah Trade','Win','Loss','Winrate %','PnL Bersih','Total Profit','Total Loss']];
+ Object.keys(by).sort().forEach(d=>{const r=by[d],w=r.filter(t=>t.pnl>0).length;
+  rows.push([d,r.length,w,r.length-w,Math.round(w/r.length*1000)/10,
+   r.reduce((a,t)=>a+t.pnl,0).toFixed(2),r.filter(t=>t.pnl>0).reduce((a,t)=>a+t.pnl,0).toFixed(2),
+   r.filter(t=>t.pnl<0).reduce((a,t)=>a+t.pnl,0).toFixed(2)]);});
+ rows.push([],['RIWAYAT TRADE'],['Tanggal','Waktu WIB','Pair','Arah','Entry','Exit','Lot','PnL','Catatan']);
+ [...trades].reverse().forEach(t=>{const d=new Date(t.date);
+  rows.push([d.toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'}),
+   d.toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit'}),
+   t.pair,t.dir,t.entry,t.exit,t.lot||'',t.pnl,t.note||'']);});
+ const csv='\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\n');
+ const name='jurnal-nero-rekapan-'+new Date().toISOString().slice(0,10)+'.csv';
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+ a.download=name;document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
 function delTrade(i){trades.splice(i,1);saveTrades();showJournal();}
 function showJournal(){mode='journal';
  const today=new Date().toDateString(),week=Date.now()-7*86400e3;
@@ -202,6 +241,8 @@ function showJournal(){mode='journal';
  <input id="jPnl" type="number" step="any" placeholder="PnL (contoh 25.5 atau -10)">
  <input id="jNote" type="text" placeholder="Catatan (alasan entry, emosi, evaluasi)">
  <button class="btn" onclick="addTrade()">Simpan trade</button>
+ <button class="btn" style="background:#14532d;color:#bbf7d0" onclick="exportCSV()">📥 Unduh spreadsheet (CSV)</button>
+ <p class="note">File CSV-nya tinggal diimpor ke Google Sheets / dibuka di Excel: rekapan PnL per hari + riwayat trade.</p>
  <p class="note">Catatan ini cuma tersimpan di HP-mu, tidak dikirim ke mana-mana.</p></div>
  <div class="glass"><b>Riwayat</b>${trades.length?trades.map((t,i)=>`<p><b>${t.pair} ${t.dir}</b> ${fmt(t.entry)} → ${fmt(t.exit)} · lot ${t.lot||'-'} · <b class="${t.pnl>=0?'up':'down'}">${t.pnl>=0?'+':''}${fmt(t.pnl)}</b><br><small style="color:#a99f83">${new Date(t.date).toLocaleString('id-ID')} ${t.note?'· '+t.note:''}</small> <button onclick="delTrade(${i})" style="float:right;border:0;border-radius:8px;background:#3a1414;color:#f87171;padding:3px 9px">✕</button></p>`).join(''):'<p class="note">Belum ada trade yang dicatat. Trade pertamamu catat di atas ya.</p>'}</div>`;
  const cv=document.getElementById('pnlChart');if(cv&&trades.length){const ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
@@ -246,7 +287,7 @@ function applyTick(raw,bid,ask){
  if(hc){hc.className='chg '+(d.chg>=0?'up':'down');hc.textContent=(d.chg>=0?'▲ +':'▼ ')+fmt(d.chg)+'% · 24 jam terakhir';}
  if(bid&&ask){const be=document.getElementById('bid'),ae=document.getElementById('ask'),se=document.getElementById('spread');
   if(be)be.textContent=fmt(bid+off,cur==='BTC'?0:2);if(ae)ae.textContent=fmt(ask+off,cur==='BTC'?0:2);if(se)se.textContent=fmt(ask-bid,2);}
- tickN++;
+ tickN++;lastTickAt=Date.now();
  const lb=document.getElementById('liveBadge');
  if(lb)lb.textContent='LIVE · tick '+tickN+' · '+new Date().toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'});
  const tm=document.getElementById('time');if(tm)tm.textContent=new Date().toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB · live ⚡';
@@ -290,7 +331,7 @@ async function load(){
 document.addEventListener('click',e=>{const b=e.target.closest('.tf');if(b)setTf(b.dataset.tf);});
 (function anim(){requestAnimationFrame(anim);
  if(mode!=='chart'||!data[cur])return;
- const target=data[cur].price;if(target==null||isNaN(target))return;
+ const target=data[cur].price-(cur==='BTC'?0:(data[cur].offset||0));if(target==null||isNaN(target))return;
  if(dispPrice==null||Math.abs(target-dispPrice)/target>0.02)dispPrice=target;
  const diff=target-dispPrice;
  if(Math.abs(diff)>target*1e-7){dispPrice+=diff*0.22;draw(data[cur].candles);}
@@ -306,6 +347,11 @@ setInterval(async()=>{ // fallback REST 700ms: jalan walau semua WS diblokir web
   const r=Object.values(j.result)[0],ask=+r.a[0],bid=+r.b[0];applyTick(+r.c[0],bid,ask);
  }catch(e){}
 },700);
+setInterval(async()=>{ // fallback CoinGecko: jalan kalau WS+Binance+Kraken semua diblokir webview
+ if(mode!=='chart'||!data[cur]||Date.now()-lastTickAt<2500)return;
+ try{const id=cur==='BTC'?'bitcoin':'pax-gold',j=await getJSON('https://api.coingecko.com/api/v3/simple/price?ids='+id+'&vs_currencies=usd');
+  const px=j[id]?.usd;if(px)applyTick(+px);}catch(e){}
+},1500);
 setInterval(async()=>{ // spot emas: kalibrasi offset PAXG->XAU
  if(mode!=='chart'||cur!=='XAUUSD'||!data.XAUUSD)return;
  const spot=await goldSpot();if(!spot)return;
