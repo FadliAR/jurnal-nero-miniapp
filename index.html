@@ -11,7 +11,7 @@ body{margin:0;font-family:'SF Pro Display',system-ui,-apple-system,'Segoe UI',Ro
 h1{font-size:32px;font-weight:800;margin:8px 0 2px;letter-spacing:.5px}h1 span{color:#f5c542}
 .sub{color:#a99f83;font-size:13px;margin-bottom:16px}
 .tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;background:rgba(255,255,255,.05);border:1px solid rgba(245,197,66,.18);padding:6px;border-radius:16px;backdrop-filter:blur(12px)}
-.tabs button{border:0;border-radius:12px;padding:12px 2px;background:transparent;color:#cfc4a3;font-weight:700;font-size:13px;letter-spacing:.2px;transition:.25s}
+.tabs button{border:0;border-radius:12px;padding:12px 2px;background:transparent;color:#cfc4a3;font-weight:700;font-size:13px;letter-spacing:.2px;transition:.25s;cursor:pointer;touch-action:manipulation;position:relative;z-index:2}
 .tabs button.on{background:linear-gradient(135deg,#ffe08a,#f5c542);color:#1a1200;box-shadow:0 6px 20px rgba(245,197,66,.35)}
 .glass{background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02));border:1px solid rgba(245,197,66,.18);border-radius:24px;padding:20px;margin:14px 0;backdrop-filter:blur(14px);box-shadow:0 14px 36px rgba(0,0,0,.45);animation:rise .5s ease both}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}}
@@ -100,14 +100,12 @@ function render(){
  document.querySelectorAll('.tf').forEach(b=>b.classList.toggle('on',b.dataset.tf===tf));draw(d.candles);
 }
 function draw(candles){
- const cv=document.getElementById('chart');if(!cv)return;const ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+ const cv=document.getElementById('chart');if(!cv)return;const ctx=cv.getContext('2d'),W=cv.width,H=cv.height;ctx.clearRect(0,0,W,H);
  const c=candles.slice(-60),hi=Math.max(...c.map(x=>x.h)),lo=Math.min(...c.map(x=>x.l)),pad=(hi-lo)*.1||1;
  const Y=v=>H-((v-lo+pad)/(hi-lo+2*pad))*H,bw=W/c.length;
  ctx.strokeStyle='rgba(245,197,66,.12)';for(let i=1;i<4;i++){ctx.beginPath();ctx.moveTo(0,H*i/4);ctx.lineTo(W,H*i/4);ctx.stroke();}
- const grad=ctx.createLinearGradient(0,0,0,H);grad.addColorStop(0,'rgba(245,197,66,.38)');grad.addColorStop(1,'rgba(245,197,66,0)');
  ctx.beginPath();c.forEach((x,i)=>{const px=i*bw+bw/2;i?ctx.lineTo(px,Y(x.c)):ctx.moveTo(px,Y(x.c));});
- ctx.strokeStyle='#f5c542';ctx.lineWidth=3;ctx.stroke();
- ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();ctx.fillStyle=grad;ctx.fill();
+ ctx.strokeStyle='rgba(245,197,66,.55)';ctx.lineWidth=2;ctx.stroke();
  c.forEach((x,i)=>{const cx=i*bw+bw/2,up=x.c>=x.o;ctx.strokeStyle=up?'rgba(74,222,128,.85)':'rgba(248,113,113,.85)';ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=2;
  ctx.beginPath();ctx.moveTo(cx,Y(x.h));ctx.lineTo(cx,Y(x.l));ctx.stroke();
  const y1=Y(Math.max(x.o,x.c)),y2=Y(Math.min(x.o,x.c));ctx.fillRect(cx-bw*.3,y1,bw*.6,Math.max(3,y2-y1));});
@@ -119,7 +117,18 @@ function draw(candles){
  ctx.fillStyle='#a99f83';ctx.font='22px sans-serif';ctx.fillText(fmt(hi,0),10,28);ctx.fillText(fmt(lo,0),10,H-10);
  const oc=document.getElementById('ohlc'),L=c.at(-1);if(oc)oc.innerHTML=`<span>O <b>${fmt(L.o)}</b></span><span>H <b>${fmt(L.h)}</b></span><span>L <b>${fmt(L.l)}</b></span><span>C <b>${fmt(L.c)}</b></span><span>${tf.toUpperCase()} · Binance live</span>`;
 }
-function setTf(t){tf=t;wsKey='';load();}
+let loadSeq=0;
+async function setTf(t){if(t===tf&&data[cur])return;tf=t;wsKey='';
+ document.querySelectorAll('.tf').forEach(b=>b.classList.toggle('on',b.dataset.tf===tf));
+ const oc=document.getElementById('ohlc');if(oc)oc.innerHTML='<span>Memuat '+t.toUpperCase()+'…</span>';
+ const seq=++loadSeq,sym=cur;
+ try{
+  if(sym==='BTC'){data.BTC=analyze('BTC','BTC/USD',await firstOk([()=>binance('BTCUSDT',tf),()=>kraken('XBTUSD',{'1m':1,'5m':5,'15m':15,'30m':30,'1h':60,'4h':240,'1d':1440}[tf])]));}
+  else{const[c,s]=await Promise.all([firstOk([()=>binance('PAXGUSDT',tf),()=>kraken('PAXGUSD',{'1m':1,'5m':5,'15m':15,'30m':30,'1h':60,'4h':240,'1d':1440}[tf])]),goldSpot()]);data.XAUUSD=analyze('XAUUSD','XAUUSD · Emas',c,s);}
+ }catch(e){if(oc)oc.innerHTML='<span class="err">Gagal memuat '+t.toUpperCase()+', coba lagi</span>';return;}
+ if(seq!==loadSeq||mode!=='chart'||cur!==sym)return;
+ render();connectWS();
+}
 function saveSched(){localStorage.setItem('jn_sched',document.getElementById('sched').value);document.getElementById('schedNote').textContent='Siap, jadwalmu jam '+document.getElementById('sched').value+' WIB tiap hari.';}
 async function showNews(){mode='news';
  document.getElementById('view').innerHTML='<div class="glass">Sebentar, lagi kumpulin news minggu ini…</div>';
@@ -267,6 +276,7 @@ async function load(){
  document.getElementById('time').textContent=new Date().toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB';
  if(mode==='chart'){render();connectWS();}
 }
+document.addEventListener('click',e=>{const b=e.target.closest('.tf');if(b)setTf(b.dataset.tf);});
 const sc=localStorage.getItem('jn_sched');if(sc){document.getElementById('sched').value=sc;document.getElementById('schedNote').textContent='Jadwalmu sekarang jam '+sc+' WIB tiap hari.';}load();setInterval(load,60000);connectWS();
 setInterval(async()=>{ // fallback 1 detik: ticker REST, jalan walau WS diblokir webview
  if(mode!=='chart'||!data[cur]||document.hidden)return;
