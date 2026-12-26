@@ -37,7 +37,7 @@ canvas{width:100%;height:320px;touch-action:none;display:block;margin-top:8px;ba
 select,input{width:100%;padding:13px;border-radius:14px;border:1px solid rgba(245,197,66,.2);background:rgba(0,0,0,.4);color:#f7efdb;margin:6px 0;font-size:16px}
 .note{color:#8d8266;font-size:12px;line-height:1.55}
 .err{color:#f87171}
-.chartwrap{position:relative}.zbtns{position:absolute;right:10px;top:18px;display:flex;flex-direction:column;gap:6px;z-index:3}.zbtns button{width:38px;height:38px;border-radius:12px;border:1px solid rgba(245,197,66,.35);background:rgba(7,8,13,.82);color:#f5c542;font-size:19px;font-weight:900;cursor:pointer;touch-action:manipulation}.zbtns button:active{background:#f5c542;color:#1a1200}
+.chartwrap{position:relative}.zbtns{position:absolute;right:66px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:3}.zbtns button{width:34px;height:34px;border-radius:12px;border:1px solid rgba(245,197,66,.35);background:rgba(7,8,13,.82);color:#f5c542;font-size:19px;font-weight:900;cursor:pointer;touch-action:manipulation}.zbtns button:active{background:#f5c542;color:#1a1200}
 
 .tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid rgba(245,197,66,.16);border-radius:16px;background:rgba(0,0,0,.35)}
 table.jtbl{border-collapse:collapse;min-width:1020px;width:100%;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -61,7 +61,7 @@ table.jtbl{border-collapse:collapse;min-width:1020px;width:100%;font-size:12px;f
 <div id="view"><div class="glass">Sebentar, lagi ambil harga terbaru…</div></div>
 <div class="glass"><b style="font-size:17px">Jadwal rekapan jurnal</b><p class="note">Rekapan itu cuma jurnal tradingmu — winrate, equity, trade terakhir. Pantauan pasar dan kalender terpisah di tab atas. Pengiriman otomatisnya dari bot: ketik /jadwal 07:00 di chat bot. Jam di bawah ini cuma pengingat yang tersimpan di HP-mu.</p><input id="sched" type="time" value="07:00"><button class="btn" onclick="saveSched()">Simpan jam pengingat</button><p class="note" id="schedNote"></p></div>
 <button class="btn" onclick="load()">Refresh harga</button>
-<p class="note">Data dari Binance Vision, Kraken, dan CoinGecko. Versi rapi · 26 Des 19:50 WIB. Ini bahan pantauan, bukan saran keuangan — keputusan tetap di tanganmu.</p>
+<p class="note">Data dari Binance Vision, Kraken, dan CoinGecko. Versi grafik-fix · 26 Des 20:15 WIB. Ini bahan pantauan, bukan saran keuangan — keputusan tetap di tanganmu.</p>
 <script>
 const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand();try{tg.disableVerticalSwipes();}catch(e){}}
 let data={},prices={},cur='XAUUSD',tf='1h',mode='chart',ws=null,wsKey='',viewN=60,pan=0,lastTickAt=0;
@@ -131,8 +131,12 @@ function draw(candles){
  const endF=candles.length-pan, startF=endF-viewN;
  const i0=Math.max(0,Math.floor(startF)), i1=Math.min(candles.length,Math.ceil(endF));
  let c=candles.slice(i0,i1);if(!c.length)c=candles.slice(-60);
+ // buang outlier rusak (mis. tick pair lain nyasar masuk candle) biar skala fokus range candle terlihat
+ const med=[...c.map(x=>x.c)].filter(v=>v>0).sort((a,b)=>a-b)[c.length>>1]||c.at(-1).c;
+ c=c.map(x=>{let h=x.h,l=x.l;if(!(l>0)||l<med*.5)l=Math.min(x.o,x.c);if(!(h>0)||h>med*1.8)h=Math.max(x.o,x.c);
+  return{...x,h:Math.max(h,x.o,x.c),l:Math.min(l,x.o,x.c)};});
  const liveVisible = pan<=0.5;
- if(dispPrice!=null&&liveVisible&&c.length){c=c.slice();const L={...c.at(-1)};L.c=dispPrice;L.h=Math.max(L.h,dispPrice);L.l=Math.min(L.l,dispPrice);c[c.length-1]=L;}
+ if(dispPrice!=null&&liveVisible&&c.length&&Math.abs(dispPrice/med-1)<.2){c=c.slice();const L={...c.at(-1)};L.c=dispPrice;L.h=Math.max(L.h,dispPrice);L.l=Math.min(L.l,dispPrice);c[c.length-1]=L;}
  const hi=Math.max(...c.map(x=>x.h)),lo=Math.min(...c.map(x=>x.l)),pad=(hi-lo)*.08||1;
  const top=hi+pad,bot=lo-pad;
  const Y=v=>H-((v-bot)/(top-bot))*H, bw=W/viewN, X=i=>(i0+i-startF)*bw+bw/2;
@@ -152,7 +156,7 @@ function draw(candles){
  // SMA20 line
  const closes=candles.map(x=>x.c);
  ctx.beginPath();let started=false;
- c.forEach((x,i)=>{const gi=i0+i;if(gi<19)return;const v=sma(closes.slice(0,gi+1),20);const px=X(i),py=Y(v);started?ctx.lineTo(px,py):ctx.moveTo(px,py);started=true;});
+ c.forEach((x,i)=>{const gi=i0+i;if(gi<19)return;const v=sma(closes.slice(0,gi+1),20);if(!(v>=bot&&v<=top)){started=false;return;}const px=X(i),py=Y(v);started?ctx.lineTo(px,py):ctx.moveTo(px,py);started=true;});
  ctx.strokeStyle='rgba(245,197,66,.65)';ctx.lineWidth=1.5;ctx.stroke();
  // candles
  c.forEach((x,i)=>{const cx=X(i),up=x.c>=x.o,col=up?'#4ade80':'#f87171';
@@ -381,9 +385,11 @@ function showJournal(){mode='journal';setTab('Jurnal');
 }
 
 let tickN=0,wsK=null;
-function applyTick(raw,bid,ask){
+function applyTick(raw,bid,ask,forSym){
  if(mode!=='chart'||!data[cur]||raw==null||isNaN(raw))return;
- const d=data[cur],now=Date.now();
+ if(forSym&&forSym!==cur)return; // tick pair lama jangan masuk candle pair aktif
+ const d=data[cur],now=Date.now(),ref=d.candles.at(-1)?.c;
+ if(ref>0&&Math.abs(raw/ref-1)>.15)return; // harga nyasar dari pair lain / data rusak
  if(d.candleStart&&now-d.candleStart>=d.tfMs){const L=d.candles.at(-1);d.candles.push({t:now,o:L.c,h:raw,l:raw,c:raw});if(d.candles.length>600)d.candles.shift();d.candleStart=Math.floor(now/d.tfMs)*d.tfMs;}
  const last=d.candles.at(-1);last.c=raw;last.h=Math.max(last.h,raw);last.l=Math.min(last.l,raw);
  const off=cur==='BTC'?0:(d.offset||0),hero=raw+off,prev=d.price;d.price=hero;prices[cur]=hero;
@@ -402,16 +408,16 @@ function applyTick(raw,bid,ask){
  draw(d.candles);
 }
 function connectWS(){
- const sym=cur==='BTC'?'btcusdt':'paxgusdt',key=sym+'@'+tf;
+ const forSym=cur,sym=cur==='BTC'?'btcusdt':'paxgusdt',key=sym+'@'+tf;
  if(ws&&wsKey===key&&ws.readyState<=1)return;
  wsKey=key;try{ws&&ws.close();}catch(e){}try{wsK&&wsK.close();}catch(e){}
  // Binance Vision WS
  try{ws=new WebSocket(`wss://data-stream.binance.vision/stream?streams=${sym}@kline_${tf}/${sym}@aggTrade/${sym}@bookTicker`);}catch(e){ws=null;}
  if(ws){
-  ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data);}catch(e){return;}if(!m.stream||!m.data)return;
-   if(m.stream.includes('@bookTicker')){const bid=+m.data.b,ask=+m.data.a;applyTick((bid+ask)/2,bid,ask);}
-   else if(m.stream.includes('@aggTrade'))applyTick(+m.data.p);
-   else if(m.stream.includes('@kline_')&&m.data.k){const k=m.data.k,d=data[cur];if(d&&k.x){d.candles.push({t:+k.t,o:+k.o,h:+k.h,l:+k.l,c:+k.c});if(d.candles.length>600)d.candles.shift();d.candleStart=+k.t;}applyTick(+k.c);}};
+  ws.onmessage=ev=>{if(wsKey!==key||forSym!==cur)return;let m;try{m=JSON.parse(ev.data);}catch(e){return;}if(!m.stream||!m.data||!m.stream.startsWith(sym))return;
+   if(m.stream.includes('@bookTicker')){const bid=+m.data.b,ask=+m.data.a;applyTick((bid+ask)/2,bid,ask,forSym);}
+   else if(m.stream.includes('@aggTrade'))applyTick(+m.data.p,null,null,forSym);
+   else if(m.stream.includes('@kline_')&&m.data.k){const k=m.data.k,d=data[forSym];if(d&&k.x){d.candles.push({t:+k.t,o:+k.o,h:+k.h,l:+k.l,c:+k.c});if(d.candles.length>600)d.candles.shift();d.candleStart=+k.t;}applyTick(+k.c,null,null,forSym);}};
   ws.onclose=()=>{if(wsKey===key)setTimeout(()=>{if(wsKey===key){ws=null;const k2=wsKey;wsKey='';connectWS();}},2500);};
   ws.onerror=()=>{try{ws.close();}catch(e){}};
  }
@@ -420,8 +426,8 @@ function connectWS(){
  if(wsK){
   const ksym=cur==='BTC'?'BTC/USD':'PAXG/USD';
   wsK.onopen=()=>{try{wsK.send(JSON.stringify({method:'subscribe',params:{channel:'ticker',symbol:[ksym]}}));}catch(e){}};
-  wsK.onmessage=ev=>{let m;try{m=JSON.parse(ev.data);}catch(e){return;}
-   if(m.channel==='ticker'&&m.data&&m.data[0]){const t=m.data[0];applyTick(+t.last,+t.bid,+t.ask);}};
+  wsK.onmessage=ev=>{if(wsKey!==key||forSym!==cur)return;let m;try{m=JSON.parse(ev.data);}catch(e){return;}
+   if(m.channel==='ticker'&&m.data&&m.data[0]&&(!m.data[0].symbol||m.data[0].symbol===ksym)){const t=m.data[0];applyTick(+t.last,+t.bid,+t.ask,forSym);}};
   wsK.onclose=()=>{if(wsKey===key)setTimeout(()=>{if(wsKey===key){const k2=wsKey;wsKey='';connectWS();}},4000);};
   wsK.onerror=()=>{try{wsK.close();}catch(e){}};
  }
@@ -447,23 +453,24 @@ document.addEventListener('click',e=>{const b=e.target.closest('.tf');if(b)setTf
 const sc=localStorage.getItem('jn_sched');if(sc){document.getElementById('sched').value=sc;document.getElementById('schedNote').textContent='Pengingatmu sekarang jam '+sc+' WIB. Pengiriman otomatisnya lewat /jadwal di bot.';}load();setInterval(()=>{if(mode!=='chart')load();},60000);connectWS();
 setInterval(async()=>{ // fallback REST 700ms: jalan walau semua WS diblokir webview
  if(mode!=='chart'||!data[cur])return;
- const sym=cur==='BTC'?'BTCUSDT':'PAXGUSDT';
+ const forSym=cur,sym=cur==='BTC'?'BTCUSDT':'PAXGUSDT';
  try{const j=await getJSON('https://data-api.binance.vision/api/v3/ticker/bookTicker?symbol='+sym);
-  const bid=+j.bidPrice,ask=+j.askPrice;applyTick((bid+ask)/2,bid,ask);return;
+  const bid=+j.bidPrice,ask=+j.askPrice;applyTick((bid+ask)/2,bid,ask,forSym);return;
  }catch(e){}
- try{const pair=cur==='BTC'?'XBTUSD':'PAXGUSD',j=await getJSON('https://api.kraken.com/0/public/Ticker?pair='+pair);
-  const r=Object.values(j.result)[0],ask=+r.a[0],bid=+r.b[0];applyTick(+r.c[0],bid,ask);
+ try{const pair=forSym==='BTC'?'XBTUSD':'PAXGUSD',j=await getJSON('https://api.kraken.com/0/public/Ticker?pair='+pair);
+  const r=Object.values(j.result)[0],ask=+r.a[0],bid=+r.b[0];applyTick(+r.c[0],bid,ask,forSym);
  }catch(e){}
 },700);
 setInterval(async()=>{ // fallback CoinGecko: jalan kalau WS+Binance+Kraken semua diblokir webview
  if(mode!=='chart'||!data[cur]||Date.now()-lastTickAt<2500)return;
- try{const id=cur==='BTC'?'bitcoin':'pax-gold',j=await getJSON('https://api.coingecko.com/api/v3/simple/price?ids='+id+'&vs_currencies=usd');
-  const px=j[id]?.usd;if(px)applyTick(+px);}catch(e){}
+ const forSym=cur;
+ try{const id=forSym==='BTC'?'bitcoin':'pax-gold',j=await getJSON('https://api.coingecko.com/api/v3/simple/price?ids='+id+'&vs_currencies=usd');
+  const px=j[id]?.usd;if(px)applyTick(+px,null,null,forSym);}catch(e){}
 },1500);
 setInterval(async()=>{ // spot emas: kalibrasi offset PAXG->XAU
  if(mode!=='chart'||cur!=='XAUUSD'||!data.XAUUSD)return;
  const spot=await goldSpot();if(!spot)return;
- const d=data.XAUUSD;d.offset=spot-d.candles.at(-1).c;applyTick(d.candles.at(-1).c);
+ const d=data.XAUUSD;d.offset=spot-d.candles.at(-1).c;applyTick(d.candles.at(-1).c,null,null,'XAUUSD');
 },3000);
 
 </script></body></html>
