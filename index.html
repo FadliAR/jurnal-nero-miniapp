@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>JURNAL NERO — XAUUSD & BTC</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b0b0f;color:#f5ecd7;padding:16px 14px 32px}
+h1{margin:4px 0 2px;font-size:26px;letter-spacing:.5px;color:#f5c542}
+.sub{color:#a99f83;font-size:13px;margin-bottom:14px}
+.card{background:linear-gradient(160deg,#17171f,#101016);border:1px solid #3a2f14;border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.sym{font-size:20px;font-weight:800}.price{font-size:24px;font-weight:800;color:#ffd75e}
+.chg{font-size:13px}.up{color:#4ade80}.down{color:#f87171}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.box{background:#0e0e13;border:1px solid #2a2415;border-radius:12px;padding:10px}
+.box small{display:block;color:#a99f83;font-size:11px;text-transform:uppercase;letter-spacing:.6px}
+.box b{font-size:16px}
+.bias{font-weight:800;padding:4px 10px;border-radius:999px;font-size:12px}
+.bull{background:#12351f;color:#4ade80}.bear{background:#3a1414;color:#f87171}.neut{background:#2a2415;color:#f5c542}
+button{width:100%;padding:14px;border:0;border-radius:14px;background:#f5c542;color:#171200;font-weight:800;font-size:16px;margin-top:8px}
+select,input{width:100%;padding:12px;border-radius:12px;border:1px solid #3a2f14;background:#0e0e13;color:#f5ecd7;margin:6px 0;font-size:16px}
+.note{color:#a99f83;font-size:12px;line-height:1.5}
+#alerts div{background:#0e0e13;border:1px solid #2a2415;border-radius:10px;padding:10px;margin:6px 0;display:flex;justify-content:space-between}
+#alerts button{width:auto;padding:4px 10px;margin:0;font-size:13px}
+.err{color:#f87171}
+</style></head><body>
+<h1>📰 JURNAL NERO</h1>
+<div class="sub">Laporan trading publik · XAUUSD & BTC · <span id="time">memuat…</span></div>
+<div id="cards"><div class="card">Memuat harga live…</div></div>
+
+<div class="card"><div class="sym">⏰ Alert harga</div>
+<select id="aSym"><option>XAUUSD</option><option>BTC</option></select>
+<select id="aDir"><option value="atas">Naik ke atas</option><option value="bawah">Turun ke bawah</option></select>
+<input id="aPrice" type="number" inputmode="decimal" placeholder="Harga target, contoh 3650">
+<button onclick="addAlert()">Pasang Alert</button>
+<div id="alerts"></div>
+<p class="note">Alert tersimpan di perangkat ini dan dicek saat Mini App terbuka.</p></div>
+
+<button onclick="load()">↻ Refresh Harga</button>
+<p class="note">Sumber: Kraken (BTC & PAXG) + gold-api.com (spot emas). Analisis teknikal otomatis, bukan saran keuangan.</p>
+
+<script>
+const tg=window.Telegram?.WebApp; if(tg){tg.ready();tg.expand();}
+let prices={};
+const fmt=(n,d=2)=>n==null?'—':Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+function rsi(c,p=14){if(c.length<=p)return null;let g=0,l=0;for(let i=c.length-p;i<c.length;i++){const d=c[i]-c[i-1];if(d>0)g+=d;else l-=d;}if(l===0)return 100;return 100-100/(1+(g/p)/(l/p));}
+const sma=(c,p)=>c.length<p?null:c.slice(-p).reduce((a,b)=>a+b,0)/p;
+async function ohlc(pair,interval){const r=await fetch(`https://api.kraken.com/0/public/OHLC?pair=${pair}&interval=${interval}`);const j=await r.json();const k=Object.keys(j.result).find(x=>x!=='last');return j.result[k].map(x=>({o:+x[1],h:+x[2],l:+x[3],c:+x[4]}));}
+function analyze(sym,label,candles,spot){
+  const closes=candles.map(x=>x.c), price=spot??closes.at(-1);
+  const dayAgo=closes.at(-25)??closes[0], chg=(price/dayAgo-1)*100;
+  const R=rsi(closes), s20=sma(closes,20), s50=sma(closes,50);
+  const recent=candles.slice(-48);
+  const res=[...recent].sort((a,b)=>b.h-a.h).slice(0,2).map(x=>x.h).sort((a,b)=>a-b);
+  const sup=[...recent].sort((a,b)=>a.l-b.l).slice(0,2).map(x=>x.l).sort((a,b)=>b-a);
+  let bias='NETRAL',cls='neut',target=sup[1]??sup[0],invalid=res[1]??res[0];
+  if(price>s20&&s20>s50){bias='BULLISH';cls='bull';target=res[1]??res[0];invalid=sup[0];}
+  else if(price<s20&&s20<s50){bias='BEARISH';cls='bear';}
+  prices[sym]=price;
+  return `<div class="card"><div class="row"><span class="sym">${label}</span><span class="bias ${cls}">${bias}</span></div>
+  <div class="row"><span class="price">${fmt(price,sym==='BTC'?0:2)}</span><span class="chg ${chg>=0?'up':'down'}">${chg>=0?'+':''}${fmt(chg)}% 24j</span></div>
+  <div class="grid">
+   <div class="box"><small>RSI 14</small><b>${fmt(R,1)}</b></div>
+   <div class="box"><small>SMA 20 / 50</small><b>${fmt(s20,0)} / ${fmt(s50,0)}</b></div>
+   <div class="box"><small>Resistance</small><b>${fmt(res[0],0)} · ${fmt(res[1],0)}</b></div>
+   <div class="box"><small>Support</small><b>${fmt(sup[0],0)} · ${fmt(sup[1],0)}</b></div>
+   <div class="box"><small>🎯 Target</small><b>${fmt(target,0)}</b></div>
+   <div class="box"><small>⛔ Invalid</small><b>${fmt(invalid,0)}</b></div>
+  </div></div>`;
+}
+async function load(){
+  document.getElementById('time').textContent='memuat…';
+  try{
+    const [btc,paxg,gold]=await Promise.all([
+      ohlc('XBTUSD',60), ohlc('PAXGUSD',1440),
+      fetch('https://api.gold-api.com/price/XAU').then(r=>r.json()).catch(()=>null)
+    ]);
+    document.getElementById('cards').innerHTML=
+      analyze('XAUUSD','🥇 XAUUSD',paxg,gold?.price)+analyze('BTC','₿ BTC/USD',btc);
+    document.getElementById('time').textContent=new Date().toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB';
+    checkAlerts();
+  }catch(e){document.getElementById('cards').innerHTML='<div class="card err">Gagal memuat harga. Coba refresh.</div>';}
+}
+let alerts=JSON.parse(localStorage.getItem('jn_alerts')||'[]');
+function renderAlerts(){document.getElementById('alerts').innerHTML=alerts.map((a,i)=>
+ `<div><span>${a.sym} ${a.dir} ${fmt(a.price,0)}</span><button onclick="delAlert(${i})">✕</button></div>`).join('');}
+function addAlert(){const price=parseFloat(document.getElementById('aPrice').value);if(!price)return alert('Isi harga dulu');
+ alerts.push({sym:document.getElementById('aSym').value,dir:document.getElementById('aDir').value,price});
+ localStorage.setItem('jn_alerts',JSON.stringify(alerts));renderAlerts();}
+function delAlert(i){alerts.splice(i,1);localStorage.setItem('jn_alerts',JSON.stringify(alerts));renderAlerts();}
+function checkAlerts(){alerts.forEach(a=>{const p=prices[a.sym];if(!p)return;
+ if((a.dir==='atas'&&p>=a.price)||(a.dir==='bawah'&&p<=a.price)){
+   const msg=`⏰ ${a.sym} sekarang ${fmt(p,0)} — alert ${a.dir} ${fmt(a.price,0)} kena!`;
+   if(tg?.showAlert)tg.showAlert(msg);else alert(msg);}});}
+renderAlerts();load();setInterval(load,60000);
+</script></body></html>
