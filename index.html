@@ -57,15 +57,15 @@ table.jtbl{border-collapse:collapse;min-width:1020px;width:100%;font-size:12px;f
 <div class="top"><div class="logo">◆ JURNAL NERO</div><div class="live" id="liveBadge">LIVE</div></div>
 <h1>Pasar <span>hari ini</span></h1>
 <div class="sub">Emas & Bitcoin · update <span id="time">memuat…</span></div>
-<div class="tabs"><button id="tab-XAUUSD" class="on" onclick="show('XAUUSD')">XAUUSD</button><button id="tab-BTC" onclick="show('BTC')">BTC</button><button onclick="showNews()">News</button><button onclick="showCal()">Kalender</button><button onclick="showJournal()">Jurnal</button></div>
+<div class="tabs"><button id="tab-XAUUSD" class="on" onclick="show('XAUUSD')">XAUUSD</button><button id="tab-BTC" onclick="show('BTC')">BTC</button><button id="tab-News" onclick="showNews()">News</button><button id="tab-Kalender" onclick="showCal()">Kalender</button><button id="tab-Jurnal" onclick="showJournal()">Jurnal</button></div>
 <div id="view"><div class="glass">Sebentar, lagi ambil harga terbaru…</div></div>
-<div class="glass"><b style="font-size:17px">Jadwal rekapan harian</b><p class="note">Rekapan hari ini — harga, bias, news, kalender besok — dikirim ke bot tiap jam segini. Atur juga bisa lewat /jadwal di bot, lihat rekapan sekarang lewat tombol Rekapan.</p><input id="sched" type="time" value="07:00"><button class="btn" onclick="saveSched()">Simpan jadwal</button><p class="note" id="schedNote"></p></div>
+<div class="glass"><b style="font-size:17px">Jadwal rekapan jurnal</b><p class="note">Rekapan itu cuma jurnal tradingmu — winrate, equity, trade terakhir. Pantauan pasar dan kalender terpisah di tab atas. Pengiriman otomatisnya dari bot: ketik /jadwal 07:00 di chat bot. Jam di bawah ini cuma pengingat yang tersimpan di HP-mu.</p><input id="sched" type="time" value="07:00"><button class="btn" onclick="saveSched()">Simpan jam pengingat</button><p class="note" id="schedNote"></p></div>
 <button class="btn" onclick="load()">Refresh harga</button>
-<p class="note">Data dari Binance Vision, Kraken, dan CoinGecko. Versi live-4 tradingview · 26 Des 19:40 WIB. Ini bahan pantauan, bukan saran keuangan — keputusan tetap di tanganmu.</p>
+<p class="note">Data dari Binance Vision, Kraken, dan CoinGecko. Versi rapi · 26 Des 19:50 WIB. Ini bahan pantauan, bukan saran keuangan — keputusan tetap di tanganmu.</p>
 <script>
 const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand();try{tg.disableVerticalSwipes();}catch(e){}}
 let data={},prices={},cur='XAUUSD',tf='1h',mode='chart',ws=null,wsKey='',viewN=60,pan=0,lastTickAt=0;
-const fmt=(n,d=2)=>n==null||isNaN(n)?'—':Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmt=(n,d=2)=>n==null||isNaN(n)?'—':Number(n).toLocaleString('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d});
 function rsi(c,p=14){if(c.length<=p)return null;let g=0,l=0;for(let i=c.length-p;i<c.length;i++){const d=c[i]-c[i-1];d>0?g+=d:l-=d;}return l===0?100:100-100/(1+(g/p)/(l/p));}
 const sma=(c,p)=>c.length<p?null:c.slice(-p).reduce((a,b)=>a+b,0)/p;
 async function getJSON(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw 0;return await r.json();}finally{clearTimeout(t);}}
@@ -89,7 +89,8 @@ function analyze(sym,label,candles,spot){
  prices[sym]=price;const tfMs={'1m':6e4,'5m':3e5,'15m':9e5,'30m':18e5,'1h':36e5,'4h':144e5,'1d':864e5}[tf]||36e5;
  const last24=candles.slice(-24);return{sym,label,candles,price,offset:spot?spot-closes.at(-1):0,candleStart:Math.floor(Date.now()/tfMs)*tfMs,tfMs,hi24:Math.max(...last24.map(x=>x.h)),lo24:Math.min(...last24.map(x=>x.l)),chg:(price/dayAgo-1)*100,rsi:rsi(closes),s20,s50,res,sup,bias,cls,target,invalid};
 }
-function show(sym){mode='chart';cur=sym;dispPrice=null;connectWS();document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('on'));document.getElementById('tab-'+sym).classList.add('on');render();}
+function setTab(id){document.querySelectorAll('body>.tabs button').forEach(b=>b.classList.toggle('on',b.id==='tab-'+id));}
+function show(sym){mode='chart';cur=sym;dispPrice=null;connectWS();setTab(sym);render();}
 function render(){
  const d=data[cur];if(!d){document.getElementById('view').innerHTML='<div class="glass err">Harga lagi gagal dimuat. Coba refresh sebentar lagi.</div>';return;}
  const pos=Math.min(98,Math.max(2,(d.price-d.sup[1])/(d.res[1]-d.sup[1])*100));
@@ -217,18 +218,18 @@ async function setTf(t){if(t===tf&&data[cur])return;tf=t;wsKey='';dispPrice=null
  if(seq!==loadSeq||mode!=='chart'||cur!==sym)return;
  render();connectWS();
 }
-function saveSched(){localStorage.setItem('jn_sched',document.getElementById('sched').value);document.getElementById('schedNote').textContent='Siap, jadwalmu jam '+document.getElementById('sched').value+' WIB tiap hari.';}
-async function showNews(){mode='news';
+function saveSched(){localStorage.setItem('jn_sched',document.getElementById('sched').value);document.getElementById('schedNote').textContent='Siap, pengingatmu jam '+document.getElementById('sched').value+' WIB. Biar rekapan jurnal terkirim otomatis, pasang juga /jadwal '+document.getElementById('sched').value+' di bot.';}
+async function showNews(){mode='news';setTab('News');
  document.getElementById('view').innerHTML='<div class="glass">Sebentar, lagi kumpulin news minggu ini…</div>';
  const feeds=['https://www.coindesk.com/arc/outboundfeeds/rss/','https://cointelegraph.com/rss','https://www.kitco.com/rss/kitconews.xml'];
  let items=[];
  for(const f of feeds){try{const j=await getJSON('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(f));items.push(...(j.items||[]));}catch(e){}}
  const kw=/gold|xau|bitcoin|btc|crypto|fed|inflation|dollar|treasury|etf/i;
  items=items.filter(x=>kw.test(x.title)).slice(0,8);const tot=items.reduce((a,x)=>a+sentiment(x.title)[1],0);
- document.getElementById('view').innerHTML='<div class="glass"><b style="font-size:19px">News minggu ini</b>'+(items.length?items.map(x=>`<p><a href="${x.link}" target="_blank" style="color:#f5c542;text-decoration:none;font-weight:700">${x.title}</a><br><small style="color:#a99f83">${(x.pubDate||'').slice(0,16)} · ${sentiment(x.title)[0]} · Impact ${impact(x.title)}</small><br><small style="color:#e8dcbc">📌 ${reason(x.title)}</small></p>`).join(''):'<p class="err">News lagi gagal dimuat, coba lagi sebentar.</p>')+`<p class="note" style="font-size:14px;color:#e8dcbc">Kalau dibaca sekilas, sentimen headline minggu ini ${tot>0?'condong bullish':tot<0?'condong bearish':'netral'} (skor ${tot}). Dolar menguat dan Fed hawkish biasanya menekan emas dan BTC; sinyal rate cut ngangkat emas, inflow ETF ngangkat BTC.</p></div>`;
+ document.getElementById('view').innerHTML='<div class="glass"><b style="font-size:19px">News minggu ini</b>'+(items.length?items.map(x=>`<p><a href="${escJ(x.link)}" target="_blank" rel="noopener" style="color:#f5c542;text-decoration:none;font-weight:700">${escJ(x.title)}</a><br><small style="color:#a99f83">${(x.pubDate||'').slice(0,16)} · ${sentiment(x.title)[0]==='Bullish'?'🟢':sentiment(x.title)[0]==='Bearish'?'🔴':'🟡'} ${sentiment(x.title)[0]} · Impact ${impact(x.title)}</small><br><small style="color:#e8dcbc">📌 ${reason(x.title)}</small></p>`).join(''):'<p class="err">News lagi gagal dimuat, coba lagi sebentar.</p>')+`<p class="note" style="font-size:14px;color:#e8dcbc">Kalau dibaca sekilas, sentimen headline minggu ini ${tot>0?'condong bullish':tot<0?'condong bearish':'netral'} (skor ${tot}). Dolar menguat dan Fed hawkish biasanya menekan emas dan BTC; sinyal rate cut ngangkat emas, inflow ETF ngangkat BTC.</p></div>`;
 }
 const BULL=['surge','rally','record','gain','rise','jump','soar','bullish','inflow','rate cut','safe haven'],BEAR=['drop','fall','crash','plunge','selloff','bearish','outflow','ban','hack','hawkish'];
-function sentiment(t){t=t.toLowerCase();const b=BULL.filter(w=>t.includes(w)).length,r=BEAR.filter(w=>t.includes(w)).length;return[s=b>r?'Bullish':r>b?'Bearish':'Netral',b-r];}
+function sentiment(t){t=t.toLowerCase();const b=BULL.filter(w=>t.includes(w)).length,r=BEAR.filter(w=>t.includes(w)).length;return[b>r?'Bullish':r>b?'Bearish':'Netral',b-r];}
 function impact(t){t=t.toLowerCase();if(/\b(fed|federal reserve|cpi|nfp|nonfarm|ban|sec|rate hike|rate cut|interest rate|inflation|powell|fomc|jobs report|gdp|tariff|war)\b/.test(t))return'🔴 High';if(/\b(etf|bank|banking|treasury|dollar|yield|regulation|approval|institutional|whale|hack|exchange)\b/.test(t))return'🟠 Medium';return'🟡 Low';}
 function reason(t0){const t=t0.toLowerCase(),has=(...ws)=>ws.some(w=>new RegExp('\\b'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b').test(t)),sent=sentiment(t0)[0];
  if(has('ban','banning','crackdown'))return'Catatan: ada larangan/tekanan regulasi, pasar biasanya langsung risk-off. Dampak: BTC cenderung tertekan, XAU relatif lebih tahan karena safe-haven.';
@@ -248,13 +249,13 @@ function reason(t0){const t=t0.toLowerCase(),has=(...ws)=>ws.some(w=>new RegExp(
  if(sent==='Bullish')return'Catatan: headline-nya positif buat sentimen risiko. Dampak: BTC condong terbantu, XAU netral ke positif.';
  if(sent==='Bearish')return'Catatan: headline-nya negatif buat sentimen risiko. Dampak: BTC condong tertekan, XAU lebih tahan.';
  return'Catatan: belum ada pemicu harga yang jelas dari headline ini, jadi netral dulu. Dampak: XAU dan BTC kemungkinan cuma gerak ikut teknikal.';}
-async function showCal(){mode='cal';
+async function showCal(){mode='cal';setTab('Kalender');
  document.getElementById('view').innerHTML='<div class="glass">Sebentar, lagi ambil kalender forex…</div>';
  try{
   const ev=await getJSON('https://nfs.faireconomy.media/ff_calendar_thisweek.json');
   const now=Date.now()-6*3600e3;
   const rows=ev.filter(e=>['High','Medium'].includes(e.impact)&&new Date(e.date)>now).sort((a,b)=>new Date(a.date)-new Date(b.date)).slice(0,15);
-  document.getElementById('view').innerHTML='<div class="glass"><b style="font-size:19px">Kalender forex</b><p class="note">Semua jam WIB. 🔴 high impact, 🟠 medium.</p>'+rows.map(e=>{const d=new Date(e.date);return `<p>${e.impact==='High'?'🔴':'🟠'} <b>${d.toLocaleString('id-ID',{timeZone:'Asia/Jakarta',weekday:'short',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})} WIB</b> [${e.country}] ${e.title}${e.forecast?' · F '+e.forecast:''}${e.previous?' · P '+e.previous:''}</p>`;}).join('')+'<p class="note">Sumber ForexFactory. Emas dan BTC paling sensitif sama data USD, jam-jam itu biasanya volatil.</p></div>';
+  document.getElementById('view').innerHTML='<div class="glass"><b style="font-size:19px">Kalender forex</b><p class="note">Semua jam WIB. 🔴 high impact, 🟠 medium.</p>'+rows.map(e=>{const d=new Date(e.date);return `<p>${e.impact==='High'?'🔴':'🟠'} <b>${d.toLocaleString('id-ID',{timeZone:'Asia/Jakarta',weekday:'short',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})} WIB</b> [${escJ(e.country)}] ${escJ(e.title)}${e.forecast?' · F '+escJ(e.forecast):''}${e.previous?' · P '+escJ(e.previous):''}</p>`;}).join('')+'<p class="note">Sumber ForexFactory. Emas dan BTC paling sensitif sama data USD, jam-jam itu biasanya volatil.</p></div>';
  }catch(e){document.getElementById('view').innerHTML='<div class="glass err">Kalender lagi gagal dimuat, coba sebentar lagi.</div>';}
 }
 let trades=JSON.parse(localStorage.getItem('jn_trades')||'[]');
@@ -285,7 +286,7 @@ function calcLot(){
   (rr?`<br>Risk : Reward <b>1 : ${fmt(rr)}</b> · target profit <b>$${fmt(risk$*rr)}</b>`:'')+
   `<br><small class="note">${pair}: gerak harga 1 poin = $${fmt(per,0)} per 1 lot.</small>`;
 }
-function showJournal(){mode='journal';
+function showJournal(){mode='journal';setTab('Jurnal');
  const rows=chronoTrades();let cum=0,peak=0,maxDD=0;
  rows.forEach(t=>{cum+=+t.pnl||0;t._eq=jModal+cum;peak=Math.max(peak,cum);maxDD=Math.max(maxDD,peak-cum);});
  const total=cum,wins=rows.filter(t=>t.pnl>0),losses=rows.filter(t=>t.pnl<0);
@@ -306,7 +307,7 @@ function showJournal(){mode='journal';
    <td style="color:${t.pnl>=0?'#2dd4bf':'#fb7185'};font-weight:900">${t.pnl>=0?'+':''}$${fmt(t.pnl)}</td>
    <td><b>$${fmt(t._eq)}</b></td><td style="white-space:normal;min-width:110px">${escJ(t.note||'')}</td>
    <td><button onclick="delTrade(${t._i})" style="border:0;border-radius:8px;background:#3a1414;color:#f87171;padding:4px 9px">✕</button></td></tr>`;}).join('')}
-  </tbody></table></div><p class="note">Tabelnya geser kanan-kiri ya, kolomnya memang banyak kayak jurnal spreadsheet.</p>`
+  </tbody></table></div><p class="note">Tabelnya geser kanan-kiri ya, kolomnya memang banyak kayak jurnal trading.</p>`
   :'<p class="note">Belum ada trade tercatat. Catat trade pertamamu di form bawah.</p>';
  document.getElementById('view').innerHTML=`
  <div class="glass"><b style="font-size:19px">📓 Trading Journal</b>
@@ -378,24 +379,6 @@ function showJournal(){mode='journal';
   ctx.fillText('Equity $'+fmt(jModal+total),12,20);
   ctx.fillText('$'+fmt(hi,0),cw-64,20);ctx.fillText('$'+fmt(lo,0),cw-64,ch-20);}
 }
-async function tick(){
- if(mode!=='chart'||!data[cur])return;
- const sym=cur==='BTC'?'BTCUSDT':'PAXGUSDT';
- try{
-  let price=null;
-  if(cur==='XAUUSD')price=await goldSpot();
-  if(!price){try{const j=await getJSON('https://data-api.binance.vision/api/v3/ticker/price?symbol='+sym);price=+j.price;}catch(e){}}
-  if(!price)return;
-  const d=data[cur],last=d.candles.at(-1),prev=d.price;
-  last.c=price;last.h=Math.max(last.h,price);last.l=Math.min(last.l,price);d.price=price;prices[cur]=price;
-  const closes=d.candles.map(x=>x.c),dayAgo=closes.at(-25)??closes[0];d.chg=(price/dayAgo-1)*100;
-  const hp=document.getElementById('heroPrice'),hc=document.getElementById('heroChg');
-  if(hp){hp.textContent=fmt(price,cur==='BTC'?0:2);hp.style.color=price>prev?'#4ade80':price<prev?'#f87171':'#f7efdb';setTimeout(()=>hp.style.color='#f7efdb',450);}
-  if(hc){hc.className='chg '+(d.chg>=0?'up':'down');hc.textContent=(d.chg>=0?'▲ +':'▼ ')+fmt(d.chg)+'% · 24 jam terakhir';}
-  document.getElementById('time').textContent=new Date().toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB · live';
-  draw(d.candles);
- }catch(e){}
-}
 
 let tickN=0,wsK=null;
 function applyTick(raw,bid,ask){
@@ -461,7 +444,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('.tf');if(b)setTf
  const diff=target-dispPrice;
  if(Math.abs(diff)>target*1e-7){dispPrice+=diff*0.22;draw(data[cur].candles);}
 })();
-const sc=localStorage.getItem('jn_sched');if(sc){document.getElementById('sched').value=sc;document.getElementById('schedNote').textContent='Jadwalmu sekarang jam '+sc+' WIB tiap hari.';}load();setInterval(()=>{if(mode!=='chart')load();},60000);connectWS();
+const sc=localStorage.getItem('jn_sched');if(sc){document.getElementById('sched').value=sc;document.getElementById('schedNote').textContent='Pengingatmu sekarang jam '+sc+' WIB. Pengiriman otomatisnya lewat /jadwal di bot.';}load();setInterval(()=>{if(mode!=='chart')load();},60000);connectWS();
 setInterval(async()=>{ // fallback REST 700ms: jalan walau semua WS diblokir webview
  if(mode!=='chart'||!data[cur])return;
  const sym=cur==='BTC'?'BTCUSDT':'PAXGUSDT';
