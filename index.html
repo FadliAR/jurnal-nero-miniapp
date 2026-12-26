@@ -91,10 +91,10 @@ a{color:var(--yel)}
 <div class="tape" id="tape">XAUUSD — · BTC — · TERMINAL PRO · LIVE</div>
 <div class="top"><div><div class="logo">TERMINAL PRO</div><h1>JURNAL<span>_</span>NERO</h1></div><div class="live" id="liveBadge">LIVE</div></div>
 <div class="sub">Emas & Bitcoin · update <span id="time">memuat…</span></div>
-<div class="tabs main"><button id="tab-Pair" onclick="showPairs()">Pair</button><button id="tab-XAUUSD" class="on" onclick="show('XAUUSD')">XAUUSD</button><button id="tab-BTC" onclick="show('BTC')">BTC</button><button id="tab-News" onclick="showNews()">News</button><button id="tab-Kalender" onclick="showCal()">Kalender</button><button id="tab-Signal" onclick="showSignal()">Signal</button><button id="tab-Jurnal" onclick="showJournal()">Jurnal</button><button id="tab-Referral" onclick="showReferral()">Referral</button></div>
+<div class="tabs main"><button id="tab-Pair" onclick="showPairs()">Pair</button><button id="tab-XAUUSD" class="on" onclick="show('XAUUSD')">XAUUSD</button><button id="tab-BTC" onclick="show('BTC')">BTC</button><button id="tab-News" onclick="showNews()">News</button><button id="tab-Kalender" onclick="showCal()">Kalender</button><button id="tab-Signal" onclick="showSignal()">Signal</button><button id="tab-Analisa" onclick="showAnalisa()">Analisa</button><button id="tab-Jurnal" onclick="showJournal()">Jurnal</button><button id="tab-Referral" onclick="showReferral()">Referral</button></div>
 <div id="view"><div class="glass">Sebentar, lagi ambil harga terbaru…</div></div>
 <button class="btn" onclick="load()">Refresh harga</button>
-<p class="note">Data dari Binance Vision, Kraken, CoinGecko, dan Frankfurter (forex). Versi terminal-pro · pair+signal+referral+broker · 26 Des 21:07 WIB. Ini bahan pantauan, bukan saran keuangan — keputusan tetap di tanganmu.</p>
+<p class="note">Data dari Binance Vision, Kraken, CoinGecko, dan Frankfurter (forex). Versi terminal-pro · menu analisa screenshot AI + pair · 26 Des 21:22 WIB. Ini bahan pantauan, bukan saran keuangan — keputusan tetap di tanganmu.</p>
 <script>
 const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand();try{tg.disableVerticalSwipes();}catch(e){}}
 let data={},prices={},cur='XAUUSD',tf='1h',mode='chart',ws=null,wsKey='',viewN=60,pan=0,lastTickAt=0;
@@ -376,6 +376,45 @@ async function showSignal(){mode='signal';setTab('Signal');
   <button class="chartbtn" onclick="show('${s}')">📈 Lihat Chart ${s}</button></div>`;}).join('');
  document.getElementById('view').innerHTML=`<div class="glass"><b style="font-size:19px">🎯 Signal Trade</b>
  <p class="note">Dihitung dari EMA, SMA, RSI, MACD timeframe ${tf.toUpperCase()}. SL 1× ATR, TP 2× ATR. Ini bahan pantauan, bukan saran keuangan — tunggu candle konfirmasi, jaga risk.</p>${cards}</div>`;}
+
+function showAnalisa(){mode='analisa';setTab('Analisa');
+ const opts=[...FOREX,...CRYPTO].map(x=>`<option ${x===cur?'selected':''}>${x}</option>`).join('');
+ document.getElementById('view').innerHTML=`
+ <div class="glass"><b style="font-size:19px">🔍 Menu Analisa</b>
+ <p class="note" style="font-size:14px;color:#c9d6df">Dua cara: analisa screenshot chart pakai AI, atau analisa pair dari indikator.</p></div>
+ <div class="glass"><b style="font-size:17px">📸 Analisa Screenshot Chart AI</b>
+ <p class="note" style="font-size:14px;color:#c9d6df">Pilih screenshot chart-mu buat pratinjau, lalu kirim foto itu ke bot <b>@bossnerobot</b> — AI di bot yang bacakan tren, support/resistance, bias, zona entry, SL/TP, dan invalid-nya. Kuota 15x per hari.</p>
+ <input type="file" accept="image/*" class="search" onchange="previewShot(this)">
+ <div id="shotPrev"></div>
+ <button class="btn" onclick="openBotAnalisa()">📸 Kirim Screenshot ke Bot</button></div>
+ <div class="glass"><b style="font-size:17px">📈 Analisa Pair</b>
+ <p class="note" style="font-size:14px;color:#c9d6df">Dihitung dari EMA, SMA, RSI, MACD timeframe ${tf.toUpperCase()}, tanpa kuota.</p>
+ <select id="anPair" class="search">${opts}</select>
+ <button class="btn" onclick="runAnalisaPair()">🔍 Analisa Pair Ini</button>
+ <div id="anOut"></div></div>`;}
+function previewShot(inp){const f=inp.files&&inp.files[0];if(!f)return;
+ const url=URL.createObjectURL(f);
+ document.getElementById('shotPrev').innerHTML=`<img src="${url}" style="width:100%;border:1px solid var(--line);margin:8px 0"><p class="note">Pratinjau siap. Sekarang kirim foto yang sama ke bot, AI langsung analisa.</p>`;}
+function openBotAnalisa(){const u='https://t.me/bossnerobot';
+ if(tg?.openTelegramLink)tg.openTelegramLink(u);else window.open(u,'_blank');}
+async function runAnalisaPair(){const sym=document.getElementById('anPair').value,out=document.getElementById('anOut');
+ out.innerHTML='<p class="note">Sebentar, lagi hitung '+sym+'…</p>';
+ try{if(!data[sym])await loadPair(sym);}catch(e){out.innerHTML='<p class="err">Data '+sym+' gagal dimuat, coba lagi.</p>';return;}
+ const d=data[sym],g=signalOf(d),dec=decOf(sym);
+ const col=g.dir==='BUY'?'#00e676':g.dir==='SELL'?'#ff5252':'#ffd740';
+ const bias=g.dir==='BUY'?'🟢 BULLISH':g.dir==='SELL'?'🔴 BEARISH':'🟡 NETRAL';
+ const tp2=g.dir==='BUY'?Math.max(d.res[1]??d.res[0],d.price+3*g.atr):g.dir==='SELL'?Math.min(d.sup[1]??d.sup[0],d.price-3*g.atr):null;
+ out.innerHTML=`<div class="sigcard">
+ <div class="row"><b>${sym}</b><b style="color:${col}">${bias}</b></div>
+ <p class="note" style="font-size:13px;color:#c9d6df">Harga ${fmt(d.price,dec)} · skor ${g.score>0?'+':''}${g.score}/5 · ${g.why.join(' · ')}</p>
+ <p class="note" style="font-size:13px;color:#c9d6df">EMA9 ${fmt(d.ema9,dec)} · EMA21 ${fmt(d.ema21,dec)} · SMA20 ${fmt(d.s20,dec)} · SMA50 ${fmt(d.s50,dec)} · RSI ${fmt(d.rsi,1)} · MACD hist ${fmt(d.macdHist,dec)}</p>
+ <p>Support <b>${fmt(d.sup[0],dec)}</b> · Resistance <b>${fmt(d.res[1]??d.res[0],dec)}</b></p>
+ ${g.dir!=='NETRAL'?`<p>Zona entry <b>${fmt(g.entry,dec)}</b> · SL <b style="color:#ff5252">${fmt(g.sl,dec)}</b> · TP1 <b style="color:#00e676">${fmt(g.tp,dec)}</b> · TP2 <b style="color:#00e676">${fmt(tp2,dec)}</b> · RR 1:2</p>
+ <p class="note">Invalid: ${g.dir==='BUY'?'close di bawah support '+fmt(d.sup[0],dec):'close di atas resistance '+fmt(d.res[1]??d.res[0],dec)}</p>`
+ :'<p class="note">Belum ada arah jelas — jangan entry di tengah range, tunggu break + candle konfirmasi.</p>'}
+ <button class="chartbtn" onclick="show('${sym}')">📈 Lihat Chart ${sym}</button>
+ <p class="note">Bahan pantauan, bukan saran keuangan. Tunggu candle konfirmasi, jaga risk.</p></div>`;}
+
 function refLink(){const id=tg?.initDataUnsafe?.user?.id;return 'https://t.me/bossnerobot'+(id?'?start=ref_'+id:'');}
 function showReferral(){mode='referral';setTab('Referral');const link=refLink();
  document.getElementById('view').innerHTML=`<div class="glass"><b style="font-size:19px">👥 Referral</b>
