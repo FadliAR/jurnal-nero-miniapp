@@ -94,12 +94,12 @@ a{color:var(--yel)}
 <div class="tabs main"><button id="tab-Pair" onclick="showPairs()">Pair</button><button id="tab-XAUUSD" class="on" onclick="show('XAUUSD')">XAUUSD</button><button id="tab-BTC" onclick="show('BTC')">BTC</button><button id="tab-News" onclick="showNews()">News</button><button id="tab-Kalender" onclick="showCal()">Kalender</button><button id="tab-Signal" onclick="showSignal()">Signal</button><button id="tab-Jurnal" onclick="showJournal()">Jurnal</button><button id="tab-Referral" onclick="showReferral()">Referral</button></div>
 <div id="view"><div class="glass">Sebentar, lagi ambil harga terbaru…</div></div>
 <button class="btn" onclick="load()">Refresh harga</button>
-<p class="note">Data dari Binance Vision, Kraken, CoinGecko, dan Frankfurter (forex). Versi terminal-pro · pair+signal+referral · 26 Des 21:05 WIB. Ini bahan pantauan, bukan saran keuangan — keputusan tetap di tanganmu.</p>
+<p class="note">Data dari Binance Vision, Kraken, CoinGecko, dan Frankfurter (forex). Versi terminal-pro · pair+signal+referral+broker · 26 Des 21:07 WIB. Ini bahan pantauan, bukan saran keuangan — keputusan tetap di tanganmu.</p>
 <script>
 const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand();try{tg.disableVerticalSwipes();}catch(e){}}
 let data={},prices={},cur='XAUUSD',tf='1h',mode='chart',ws=null,wsKey='',viewN=60,pan=0,lastTickAt=0;
 const fmt=(n,d=2)=>n==null||isNaN(n)?'—':Number(n).toLocaleString('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d});
-const BROKER_LINK=''; // TODO: isi link broker boss di sini
+const BROKERS=[{name:'HFM',url:'https://www.hfmtrade-ind.com/sv/id/?refid=30516598'},{name:'Valetax',url:'https://ma.valetax.com/p/5515306'}];
 const FOREX=['XAUUSD','XAGUSD','EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','NZDUSD','USDCAD','EURGBP','EURJPY','GBPJPY','AUDJPY','EURCHF','GBPCHF','CADJPY','CHFJPY','NZDJPY','EURAUD','GBPAUD','AUDNZD','USDSGD','USDHKD','USDZAR','USDMXN'];
 const CRYPTO=['BTC','ETH','SOL','XRP','ADA','DOGE','BNB','AVAX','LINK','DOT','LTC','BCH','NEAR','UNI','ATOM','FIL','APT','ARB','OP','INJ','SUI','PEPE','SHIB','TRX','TON','ETC','XLM','HBAR','VET','ICP'];
 const KRAKEN_FX={EURUSD:'EURUSD',GBPUSD:'GBPUSD',USDJPY:'USDJPY',EURJPY:'EURJPY',AUDUSD:'AUDUSD',AUDJPY:'AUDJPY'};
@@ -385,14 +385,14 @@ function showReferral(){mode='referral';setTab('Referral');const link=refLink();
  <button class="btn" onclick="shareRef()">📤 Bagikan ke Teman</button></div>
  <div class="glass"><b style="font-size:19px">🏦 Saran Broker</b>
  <p class="note" style="font-size:14px;color:#c9d6df">Broker saran buat trading XAUUSD & forex. Daftar lewat link resmi di bawah ini.</p>
- ${BROKER_LINK?`<button class="btn" onclick="openBroker()">🏦 Daftar Broker</button>`:'<button class="btn" disabled style="opacity:.5">🏦 Link broker menyusul</button><p class="note">Link broker lagi disiapkan, cek lagi nanti ya.</p>'}
+ ${BROKERS.map(b=>`<button class="btn" onclick="openBroker('${b.url}')">🏦 Daftar ${b.name}</button>`).join('')}
  </div>`;}
 function copyRef(){const i=document.getElementById('refInput');i.select();
  if(navigator.clipboard)navigator.clipboard.writeText(i.value);else document.execCommand('copy');
  if(tg?.showAlert)tg.showAlert('Link referral tersalin');}
 function shareRef(){const u='https://t.me/share/url?url='+encodeURIComponent(refLink())+'&text='+encodeURIComponent('Jurnal trading + grafik live XAUUSD, BTC, forex, crypto — gratis di JURNAL NERO');
  if(tg?.openTelegramLink)tg.openTelegramLink(u);else window.open(u,'_blank');}
-function openBroker(){if(!BROKER_LINK)return;if(tg?.openLink)tg.openLink(BROKER_LINK);else window.open(BROKER_LINK,'_blank');}
+function openBroker(url){if(!url)return;if(tg?.openLink)tg.openLink(url);else window.open(url,'_blank');}
 async function showNews(){mode='news';setTab('News');
  document.getElementById('view').innerHTML='<div class="glass">Sebentar, lagi kumpulin news minggu ini…</div>';
  const feeds=['https://www.coindesk.com/arc/outboundfeeds/rss/','https://cointelegraph.com/rss','https://www.kitco.com/rss/kitconews.xml'];
