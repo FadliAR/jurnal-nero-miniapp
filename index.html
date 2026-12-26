@@ -38,14 +38,14 @@ select,input{width:100%;padding:13px;border-radius:14px;border:1px solid rgba(24
 .note{color:#8d8266;font-size:12px;line-height:1.55}
 .err{color:#f87171}
 </style></head><body>
-<div class="top"><div class="logo">◆ JURNAL NERO</div><div class="live">LIVE</div></div>
+<div class="top"><div class="logo">◆ JURNAL NERO</div><div class="live" id="liveBadge">LIVE</div></div>
 <h1>Pasar <span>hari ini</span></h1>
 <div class="sub">Emas & Bitcoin · update <span id="time">memuat…</span></div>
 <div class="tabs"><button id="tab-XAUUSD" class="on" onclick="show('XAUUSD')">XAUUSD</button><button id="tab-BTC" onclick="show('BTC')">BTC</button><button onclick="showNews()">News</button><button onclick="showCal()">Kalender</button><button onclick="showJournal()">Jurnal</button></div>
 <div id="view"><div class="glass">Sebentar, lagi ambil harga terbaru…</div></div>
 <div class="glass"><b style="font-size:17px">Jadwal rekapan harian</b><p class="note">Rekapan hari ini — harga, bias, news, kalender besok — dikirim ke bot tiap jam segini. Atur juga bisa lewat /jadwal di bot, lihat rekapan sekarang lewat tombol Rekapan.</p><input id="sched" type="time" value="07:00"><button class="btn" onclick="saveSched()">Simpan jadwal</button><p class="note" id="schedNote"></p></div>
 <button class="btn" onclick="load()">Refresh harga</button>
-<p class="note">Data dari Binance Vision, CoinGecko, dan Kraken. Ini bahan pantauan, bukan saran keuangan — keputusan tetap di tanganmu.</p>
+<p class="note">Data dari Binance Vision, Kraken, dan CoinGecko. Versi live-2 · 26 Des 19:30 WIB. Ini bahan pantauan, bukan saran keuangan — keputusan tetap di tanganmu.</p>
 <script>
 const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand();}
 let data={},prices={},cur='XAUUSD',tf='1h',mode='chart',ws=null,wsKey='';
@@ -67,8 +67,8 @@ function analyze(sym,label,candles,spot){
  let bias='NETRAL',cls='neut',target=sup[1]??sup[0],invalid=res[1]??res[0];
  if(price>s20&&s20>s50){bias='BULLISH';cls='bull';target=res[1]??res[0];invalid=sup[0];}
  else if(price<s20&&s20<s50){bias='BEARISH';cls='bear';}
- prices[sym]=price;
- const last24=candles.slice(-24);return{sym,label,candles,price,hi24:Math.max(...last24.map(x=>x.h)),lo24:Math.min(...last24.map(x=>x.l)),chg:(price/dayAgo-1)*100,rsi:rsi(closes),s20,s50,res,sup,bias,cls,target,invalid};
+ prices[sym]=price;const tfMs={'1m':6e4,'5m':3e5,'15m':9e5,'30m':18e5,'1h':36e5,'4h':144e5,'1d':864e5}[tf]||36e5;
+ const last24=candles.slice(-24);return{sym,label,candles,price,offset:spot?spot-closes.at(-1):0,candleStart:Math.floor(Date.now()/tfMs)*tfMs,tfMs,hi24:Math.max(...last24.map(x=>x.h)),lo24:Math.min(...last24.map(x=>x.l)),chg:(price/dayAgo-1)*100,rsi:rsi(closes),s20,s50,res,sup,bias,cls,target,invalid};
 }
 function show(sym){mode='chart';cur=sym;dispPrice=null;connectWS();document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('on'));document.getElementById('tab-'+sym).classList.add('on');render();}
 function render(){
@@ -213,7 +213,7 @@ function showJournal(){mode='journal';
   ctx.fillStyle='#a99f83';ctx.font='22px sans-serif';ctx.fillText('PnL kumulatif '+fmt(cum),10,28);}
 }
 async function tick(){
- if(mode!=='chart'||!data[cur]||document.hidden)return;
+ if(mode!=='chart'||!data[cur])return;
  const sym=cur==='BTC'?'BTCUSDT':'PAXGUSDT';
  try{
   let price=null;
@@ -231,46 +231,53 @@ async function tick(){
  }catch(e){}
 }
 
+let tickN=0,wsK=null;
+function applyTick(raw,bid,ask){
+ if(mode!=='chart'||!data[cur]||raw==null||isNaN(raw))return;
+ const d=data[cur],now=Date.now();
+ if(d.candleStart&&now-d.candleStart>=d.tfMs){const L=d.candles.at(-1);d.candles.push({o:L.c,h:raw,l:raw,c:raw});if(d.candles.length>160)d.candles.shift();d.candleStart=Math.floor(now/d.tfMs)*d.tfMs;}
+ const last=d.candles.at(-1);last.c=raw;last.h=Math.max(last.h,raw);last.l=Math.min(last.l,raw);
+ const off=cur==='BTC'?0:(d.offset||0),hero=raw+off,prev=d.price;d.price=hero;prices[cur]=hero;
+ dispPrice=raw;
+ const closes=d.candles.map(x=>x.c),bpd={'1m':1440,'5m':288,'15m':96,'30m':48,'1h':24,'4h':6,'1d':1}[tf]||24,dayAgo=closes.at(-(bpd+1))??closes[0];
+ d.chg=((hero-off)/dayAgo-1)*100;
+ const hp=document.getElementById('heroPrice'),hc=document.getElementById('heroChg');
+ if(hp){hp.textContent=fmt(hero,cur==='BTC'?0:2);if(hero!==prev){hp.style.color=hero>prev?'#4ade80':'#f87171';clearTimeout(hp._t);hp._t=setTimeout(()=>hp.style.color='#f7efdb',350);}}
+ if(hc){hc.className='chg '+(d.chg>=0?'up':'down');hc.textContent=(d.chg>=0?'▲ +':'▼ ')+fmt(d.chg)+'% · 24 jam terakhir';}
+ if(bid&&ask){const be=document.getElementById('bid'),ae=document.getElementById('ask'),se=document.getElementById('spread');
+  if(be)be.textContent=fmt(bid+off,cur==='BTC'?0:2);if(ae)ae.textContent=fmt(ask+off,cur==='BTC'?0:2);if(se)se.textContent=fmt(ask-bid,2);}
+ tickN++;
+ const lb=document.getElementById('liveBadge');
+ if(lb)lb.textContent='LIVE · tick '+tickN+' · '+new Date().toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'});
+ const tm=document.getElementById('time');if(tm)tm.textContent=new Date().toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB · live ⚡';
+ draw(d.candles);
+}
 function connectWS(){
  const sym=cur==='BTC'?'btcusdt':'paxgusdt',key=sym+'@'+tf;
  if(ws&&wsKey===key&&ws.readyState<=1)return;
- wsKey=key;try{ws&&ws.close();}catch(e){}
- const url=`wss://data-stream.binance.vision/stream?streams=${sym}@kline_${tf}/${sym}@aggTrade/${sym}@bookTicker`;
- try{ws=new WebSocket(url);}catch(e){setTimeout(connectWS,3000);return;}
- ws.onmessage=ev=>{
-  if(mode!=='chart'||!data[cur])return;
-  let m;try{m=JSON.parse(ev.data);}catch(e){return;}
-  const d=data[cur];let price=null;
-  if(m.stream&&m.stream.includes('@kline_')&&m.data&&m.data.k){
-   const k=m.data.k,last=d.candles.at(-1);
-   if(k.x){d.candles.push({o:+k.o,h:+k.h,l:+k.l,c:+k.c});if(d.candles.length>120)d.candles.shift();}
-   else{last.o=+k.o;last.h=+k.h;last.l=+k.l;last.c=+k.c;}
-   price=+k.c;
-  }else if(m.stream&&m.stream.includes('@bookTicker')&&m.data){
-   const bid=+m.data.b,ask=+m.data.a;price=(bid+ask)/2;
-   const be=document.getElementById('bid'),ae=document.getElementById('ask'),se=document.getElementById('spread');
-   if(be)be.textContent=fmt(bid,cur==='BTC'?0:2);if(ae)ae.textContent=fmt(ask,cur==='BTC'?0:2);if(se)se.textContent=fmt(ask-bid,2);
-   const last=d.candles.at(-1);
-   if(cur==='BTC'){last.c=price;last.h=Math.max(last.h,price);last.l=Math.min(last.l,price);}
-   else{const base=d._paxg??price,delta=price-base;d._paxg=price;last.c+=delta;last.h=Math.max(last.h,last.c);last.l=Math.min(last.l,last.c);price=last.c;}
-  }else if(m.stream&&m.stream.includes('@aggTrade')&&m.data){
-   price=+m.data.p;const last=d.candles.at(-1);
-   if(cur==='BTC'){last.c=price;last.h=Math.max(last.h,price);last.l=Math.min(last.l,price);}
-  }
-  if(!price||isNaN(price))return;
-  // XAU: candle PAXG, hero tetap spot bila sudah ada; pakai gerak PAXG sebagai proxy tick
-  const prev=d.price;
-  if(cur==='BTC')d.price=price;else if(m.stream&&m.stream.includes('@bookTicker'))d.price=price;else d.price=prev+(price-(d._paxg??price)),d._paxg=price;
-  const closes=d.candles.map(x=>x.c),bpd={'1m':1440,'5m':288,'15m':96,'30m':48,'1h':24,'4h':6,'1d':1}[tf]||24,dayAgo=closes.at(-(bpd+1))??closes[0];d.chg=(d.price/dayAgo-1)*100;
-  const hp=document.getElementById('heroPrice'),hc=document.getElementById('heroChg');
-  if(hp){hp.textContent=fmt(d.price,cur==='BTC'?0:2);hp.style.color=d.price>prev?'#4ade80':d.price<prev?'#f87171':'#f7efdb';clearTimeout(hp._t);hp._t=setTimeout(()=>hp.style.color='#f7efdb',350);}
-  if(hc){hc.className='chg '+(d.chg>=0?'up':'down');hc.textContent=(d.chg>=0?'▲ +':'▼ ')+fmt(d.chg)+'% · 24 jam terakhir';}
-  document.getElementById('time').textContent=new Date().toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB · live ⚡';
-  draw(d.candles);
- };
- ws.onclose=()=>{if(wsKey===key)setTimeout(()=>{if(wsKey===key){ws=null;connectWS();}},2500);};
- ws.onerror=()=>{try{ws.close();}catch(e){}};
+ wsKey=key;try{ws&&ws.close();}catch(e){}try{wsK&&wsK.close();}catch(e){}
+ // Binance Vision WS
+ try{ws=new WebSocket(`wss://data-stream.binance.vision/stream?streams=${sym}@kline_${tf}/${sym}@aggTrade/${sym}@bookTicker`);}catch(e){ws=null;}
+ if(ws){
+  ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data);}catch(e){return;}if(!m.stream||!m.data)return;
+   if(m.stream.includes('@bookTicker')){const bid=+m.data.b,ask=+m.data.a;applyTick((bid+ask)/2,bid,ask);}
+   else if(m.stream.includes('@aggTrade'))applyTick(+m.data.p);
+   else if(m.stream.includes('@kline_')&&m.data.k){const k=m.data.k,d=data[cur];if(d&&k.x){d.candles.push({o:+k.o,h:+k.h,l:+k.l,c:+k.c});if(d.candles.length>160)d.candles.shift();d.candleStart=+k.t;}applyTick(+k.c);}};
+  ws.onclose=()=>{if(wsKey===key)setTimeout(()=>{if(wsKey===key){ws=null;const k2=wsKey;wsKey='';connectWS();}},2500);};
+  ws.onerror=()=>{try{ws.close();}catch(e){}};
+ }
+ // Kraken WS v2 (cadangan kalau Binance WS diblokir webview)
+ try{wsK=new WebSocket('wss://ws.kraken.com/v2');}catch(e){wsK=null;}
+ if(wsK){
+  const ksym=cur==='BTC'?'BTC/USD':'PAXG/USD';
+  wsK.onopen=()=>{try{wsK.send(JSON.stringify({method:'subscribe',params:{channel:'ticker',symbol:[ksym]}}));}catch(e){}};
+  wsK.onmessage=ev=>{let m;try{m=JSON.parse(ev.data);}catch(e){return;}
+   if(m.channel==='ticker'&&m.data&&m.data[0]){const t=m.data[0];applyTick(+t.last,+t.bid,+t.ask);}};
+  wsK.onclose=()=>{if(wsKey===key)setTimeout(()=>{if(wsKey===key){const k2=wsKey;wsKey='';connectWS();}},4000);};
+  wsK.onerror=()=>{try{wsK.close();}catch(e){}};
+ }
 }
+
 async function load(){
  document.getElementById('time').textContent='sebentar…';
  const xau=(async()=>{const[c,s]=await Promise.all([firstOk([()=>binance('PAXGUSDT',tf),()=>kraken('PAXGUSD',{'1m':1,'5m':5,'15m':15,'30m':30,'1h':60,'4h':240,'1d':1440}[tf]),()=>cg('pax-gold',90)]),goldSpot()]);return analyze('XAUUSD','XAUUSD · Emas',c,s);})();
@@ -282,26 +289,27 @@ async function load(){
 }
 document.addEventListener('click',e=>{const b=e.target.closest('.tf');if(b)setTf(b.dataset.tf);});
 (function anim(){requestAnimationFrame(anim);
- if(mode!=='chart'||!data[cur]||document.hidden)return;
+ if(mode!=='chart'||!data[cur])return;
  const target=data[cur].price;if(target==null||isNaN(target))return;
  if(dispPrice==null||Math.abs(target-dispPrice)/target>0.02)dispPrice=target;
  const diff=target-dispPrice;
  if(Math.abs(diff)>target*1e-7){dispPrice+=diff*0.22;draw(data[cur].candles);}
 })();
-const sc=localStorage.getItem('jn_sched');if(sc){document.getElementById('sched').value=sc;document.getElementById('schedNote').textContent='Jadwalmu sekarang jam '+sc+' WIB tiap hari.';}load();setInterval(load,60000);connectWS();
-setInterval(async()=>{ // fallback 1 detik: ticker REST, jalan walau WS diblokir webview
- if(mode!=='chart'||!data[cur]||document.hidden)return;
+const sc=localStorage.getItem('jn_sched');if(sc){document.getElementById('sched').value=sc;document.getElementById('schedNote').textContent='Jadwalmu sekarang jam '+sc+' WIB tiap hari.';}load();setInterval(()=>{if(mode!=='chart')load();},60000);connectWS();
+setInterval(async()=>{ // fallback REST 700ms: jalan walau semua WS diblokir webview
+ if(mode!=='chart'||!data[cur])return;
  const sym=cur==='BTC'?'BTCUSDT':'PAXGUSDT';
  try{const j=await getJSON('https://data-api.binance.vision/api/v3/ticker/bookTicker?symbol='+sym);
-  const bid=+j.bidPrice,ask=+j.askPrice,mid=(bid+ask)/2,d=data[cur],last=d.candles.at(-1),prev=d.price;
-  const be=document.getElementById('bid'),ae=document.getElementById('ask'),se=document.getElementById('spread');
-  if(be)be.textContent=fmt(bid,cur==='BTC'?0:2);if(ae)ae.textContent=fmt(ask,cur==='BTC'?0:2);if(se)se.textContent=fmt(ask-bid,2);
-  if(cur==='BTC'){last.c=mid;d.price=mid;}else{const delta=mid-(d._paxg??mid);d._paxg=mid;last.c+=delta;d.price=last.c;}
-  last.h=Math.max(last.h,last.c);last.l=Math.min(last.l,last.c);
-  const hp=document.getElementById('heroPrice');
-  if(hp&&d.price!==prev){hp.textContent=fmt(d.price,cur==='BTC'?0:2);hp.style.color=d.price>prev?'#4ade80':'#f87171';clearTimeout(hp._t);hp._t=setTimeout(()=>hp.style.color='#f7efdb',350);}
-  document.getElementById('time').textContent=new Date().toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB · live ⚡';
-  draw(d.candles);
+  const bid=+j.bidPrice,ask=+j.askPrice;applyTick((bid+ask)/2,bid,ask);return;
  }catch(e){}
-},1000);
+ try{const pair=cur==='BTC'?'XBTUSD':'PAXGUSD',j=await getJSON('https://api.kraken.com/0/public/Ticker?pair='+pair);
+  const r=Object.values(j.result)[0],ask=+r.a[0],bid=+r.b[0];applyTick(+r.c[0],bid,ask);
+ }catch(e){}
+},700);
+setInterval(async()=>{ // spot emas: kalibrasi offset PAXG->XAU
+ if(mode!=='chart'||cur!=='XAUUSD'||!data.XAUUSD)return;
+ const spot=await goldSpot();if(!spot)return;
+ const d=data.XAUUSD;d.offset=spot-d.candles.at(-1).c;applyTick(d.candles.at(-1).c);
+},3000);
+
 </script></body></html>
