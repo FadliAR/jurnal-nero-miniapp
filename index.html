@@ -15,13 +15,15 @@ h1{font-size:32px;font-weight:800;margin:8px 0 2px;letter-spacing:.5px}h1 span{c
 .tabs button.on{background:linear-gradient(135deg,#ffe08a,#f5c542);color:#1a1200;box-shadow:0 6px 20px rgba(245,197,66,.35)}
 .glass{background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02));border:1px solid rgba(245,197,66,.18);border-radius:24px;padding:20px;margin:14px 0;backdrop-filter:blur(14px);box-shadow:0 14px 36px rgba(0,0,0,.45);animation:rise .5s ease both}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}}
-.hero{font-size:46px;font-weight:800;letter-spacing:-1.5px;font-variant-numeric:tabular-nums;line-height:1.05}
+.hero{font-size:54px;font-weight:800;letter-spacing:-1.5px;font-variant-numeric:tabular-nums;line-height:1.05}
 .chg{font-weight:800;padding:5px 11px;border-radius:999px;font-size:13px}
 .up{color:#4ade80;background:#0c2317}.down{color:#f87171;background:#2b1111}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .bias{font-weight:900;padding:6px 13px;border-radius:999px;font-size:12px;letter-spacing:1px}
 .bull{background:#12351f;color:#4ade80}.bear{background:#3a1414;color:#f87171}.neut{background:#2a2415;color:#f5c542}
-canvas{width:100%;height:190px;display:block;margin-top:8px}
+canvas{width:100%;height:320px;display:block;margin-top:8px;background:linear-gradient(180deg,rgba(0,0,0,.45),rgba(0,0,0,.15));border:1px solid rgba(245,197,66,.14);border-radius:18px}
+.ohlc{display:flex;gap:12px;flex-wrap:wrap;color:#a99f83;font-size:12px;margin-top:8px;font-variant-numeric:tabular-nums}.ohlc b{color:#f7efdb}
+.book{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}.book div{background:rgba(0,0,0,.35);border-radius:12px;padding:9px;text-align:center}.book small{display:block;color:#a99f83;font-size:10px;letter-spacing:1px}.book b{font-variant-numeric:tabular-nums}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .box{background:rgba(0,0,0,.32);border:1px solid rgba(245,197,66,.12);border-radius:16px;padding:13px}
 .box small{display:block;color:#a99f83;font-size:10px;text-transform:uppercase;letter-spacing:1.2px;margin-bottom:4px}
@@ -77,7 +79,8 @@ function render(){
  <div class="hero" id="heroPrice">${fmt(d.price,cur==='BTC'?0:2)}</div>
  <span id="heroChg" class="chg ${d.chg>=0?'up':'down'}">${d.chg>=0?'▲ +':'▼ '}${fmt(d.chg)}% · 24 jam terakhir</span>
  <div class="tabs" style="margin-top:12px;grid-template-columns:repeat(7,1fr)"><button class="tf" data-tf="1m" onclick="setTf('1m')">1m</button><button class="tf" data-tf="5m" onclick="setTf('5m')">5m</button><button class="tf" data-tf="15m" onclick="setTf('15m')">15m</button><button class="tf" data-tf="30m" onclick="setTf('30m')">30m</button><button class="tf" data-tf="1h" onclick="setTf('1h')">1H</button><button class="tf" data-tf="4h" onclick="setTf('4h')">4H</button><button class="tf" data-tf="1d" onclick="setTf('1d')">1D</button></div><canvas id="chart" width="720" height="380"></canvas>
- <div class="lbl"><span>Support ${fmt(d.sup[1],0)}</span><span>Resistance ${fmt(d.res[1],0)}</span></div>
+ <div class="ohlc" id="ohlc"></div><div class="book"><div><small>BID</small><b id="bid" style="color:#4ade80">—</b></div><div><small>SPREAD</small><b id="spread">—</b></div><div><small>ASK</small><b id="ask" style="color:#f87171">—</b></div></div>
+ <div class="lbl" style="margin-top:10px"><span>Support ${fmt(d.sup[1],0)}</span><span>Resistance ${fmt(d.res[1],0)}</span></div>
  <div class="srbar"><div class="srdot" style="left:${pos}%"></div></div></div>
  <div class="glass"><div class="row"><b>RSI 14</b><b>${fmt(d.rsi,1)}</b></div>
  <div class="gauge"><div class="needle" style="left:${d.rsi??50}%"></div></div>
@@ -114,6 +117,7 @@ function draw(candles){
  ctx.font='bold 24px sans-serif';const lt=fmt(lp,cur==='BTC'?0:2),tw=ctx.measureText(lt).width+22;
  ctx.fillRect(W-tw-4,Math.max(2,Math.min(H-38,ly-18)),tw,36);ctx.fillStyle='#07080d';ctx.fillText(lt,W-tw+7,Math.max(28,Math.min(H-12,ly+8)));
  ctx.fillStyle='#a99f83';ctx.font='22px sans-serif';ctx.fillText(fmt(hi,0),10,28);ctx.fillText(fmt(lo,0),10,H-10);
+ const oc=document.getElementById('ohlc'),L=c.at(-1);if(oc)oc.innerHTML=`<span>O <b>${fmt(L.o)}</b></span><span>H <b>${fmt(L.h)}</b></span><span>L <b>${fmt(L.l)}</b></span><span>C <b>${fmt(L.c)}</b></span><span>${tf.toUpperCase()} · Binance live</span>`;
 }
 function setTf(t){tf=t;wsKey='';load();}
 function saveSched(){localStorage.setItem('jn_sched',document.getElementById('sched').value);document.getElementById('schedNote').textContent='Siap, jadwalmu jam '+document.getElementById('sched').value+' WIB tiap hari.';}
@@ -218,7 +222,7 @@ function connectWS(){
  const sym=cur==='BTC'?'btcusdt':'paxgusdt',key=sym+'@'+tf;
  if(ws&&wsKey===key&&ws.readyState<=1)return;
  wsKey=key;try{ws&&ws.close();}catch(e){}
- const url=`wss://data-stream.binance.vision/stream?streams=${sym}@kline_${tf}/${sym}@aggTrade`;
+ const url=`wss://data-stream.binance.vision/stream?streams=${sym}@kline_${tf}/${sym}@aggTrade/${sym}@bookTicker`;
  try{ws=new WebSocket(url);}catch(e){setTimeout(connectWS,3000);return;}
  ws.onmessage=ev=>{
   if(mode!=='chart'||!data[cur])return;
@@ -229,6 +233,13 @@ function connectWS(){
    if(k.x){d.candles.push({o:+k.o,h:+k.h,l:+k.l,c:+k.c});if(d.candles.length>120)d.candles.shift();}
    else{last.o=+k.o;last.h=+k.h;last.l=+k.l;last.c=+k.c;}
    price=+k.c;
+  }else if(m.stream&&m.stream.includes('@bookTicker')&&m.data){
+   const bid=+m.data.b,ask=+m.data.a;price=(bid+ask)/2;
+   const be=document.getElementById('bid'),ae=document.getElementById('ask'),se=document.getElementById('spread');
+   if(be)be.textContent=fmt(bid,cur==='BTC'?0:2);if(ae)ae.textContent=fmt(ask,cur==='BTC'?0:2);if(se)se.textContent=fmt(ask-bid,2);
+   const last=d.candles.at(-1);
+   if(cur==='BTC'){last.c=price;last.h=Math.max(last.h,price);last.l=Math.min(last.l,price);}
+   else{const base=d._paxg??price,delta=price-base;d._paxg=price;last.c+=delta;last.h=Math.max(last.h,last.c);last.l=Math.min(last.l,last.c);price=last.c;}
   }else if(m.stream&&m.stream.includes('@aggTrade')&&m.data){
    price=+m.data.p;const last=d.candles.at(-1);
    if(cur==='BTC'){last.c=price;last.h=Math.max(last.h,price);last.l=Math.min(last.l,price);}
@@ -236,7 +247,7 @@ function connectWS(){
   if(!price||isNaN(price))return;
   // XAU: candle PAXG, hero tetap spot bila sudah ada; pakai gerak PAXG sebagai proxy tick
   const prev=d.price;
-  if(cur==='BTC')d.price=price;else d.price=prev+(price-(d._paxg??price)),d._paxg=price;
+  if(cur==='BTC')d.price=price;else if(m.stream&&m.stream.includes('@bookTicker'))d.price=price;else d.price=prev+(price-(d._paxg??price)),d._paxg=price;
   const closes=d.candles.map(x=>x.c),bpd={'1m':1440,'5m':288,'15m':96,'30m':48,'1h':24,'4h':6,'1d':1}[tf]||24,dayAgo=closes.at(-(bpd+1))??closes[0];d.chg=(d.price/dayAgo-1)*100;
   const hp=document.getElementById('heroPrice'),hc=document.getElementById('heroChg');
   if(hp){hp.textContent=fmt(d.price,cur==='BTC'?0:2);hp.style.color=d.price>prev?'#4ade80':d.price<prev?'#f87171':'#f7efdb';clearTimeout(hp._t);hp._t=setTimeout(()=>hp.style.color='#f7efdb',350);}
@@ -257,4 +268,19 @@ async function load(){
  if(mode==='chart'){render();connectWS();}
 }
 const sc=localStorage.getItem('jn_sched');if(sc){document.getElementById('sched').value=sc;document.getElementById('schedNote').textContent='Jadwalmu sekarang jam '+sc+' WIB tiap hari.';}load();setInterval(load,60000);connectWS();
+setInterval(async()=>{ // fallback 1 detik: ticker REST, jalan walau WS diblokir webview
+ if(mode!=='chart'||!data[cur]||document.hidden)return;
+ const sym=cur==='BTC'?'BTCUSDT':'PAXGUSDT';
+ try{const j=await getJSON('https://data-api.binance.vision/api/v3/ticker/bookTicker?symbol='+sym);
+  const bid=+j.bidPrice,ask=+j.askPrice,mid=(bid+ask)/2,d=data[cur],last=d.candles.at(-1),prev=d.price;
+  const be=document.getElementById('bid'),ae=document.getElementById('ask'),se=document.getElementById('spread');
+  if(be)be.textContent=fmt(bid,cur==='BTC'?0:2);if(ae)ae.textContent=fmt(ask,cur==='BTC'?0:2);if(se)se.textContent=fmt(ask-bid,2);
+  if(cur==='BTC'){last.c=mid;d.price=mid;}else{const delta=mid-(d._paxg??mid);d._paxg=mid;last.c+=delta;d.price=last.c;}
+  last.h=Math.max(last.h,last.c);last.l=Math.min(last.l,last.c);
+  const hp=document.getElementById('heroPrice');
+  if(hp&&d.price!==prev){hp.textContent=fmt(d.price,cur==='BTC'?0:2);hp.style.color=d.price>prev?'#4ade80':'#f87171';clearTimeout(hp._t);hp._t=setTimeout(()=>hp.style.color='#f7efdb',350);}
+  document.getElementById('time').textContent=new Date().toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB · live ⚡';
+  draw(d.candles);
+ }catch(e){}
+},1000);
 </script></body></html>
