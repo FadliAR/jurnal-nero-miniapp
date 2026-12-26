@@ -67,9 +67,8 @@ a{color:var(--yel)}
 <div class="sub">Emas & Bitcoin · update <span id="time">memuat…</span></div>
 <div class="tabs"><button id="tab-XAUUSD" class="on" onclick="show('XAUUSD')">XAUUSD</button><button id="tab-BTC" onclick="show('BTC')">BTC</button><button id="tab-News" onclick="showNews()">News</button><button id="tab-Kalender" onclick="showCal()">Kalender</button><button id="tab-Jurnal" onclick="showJournal()">Jurnal</button></div>
 <div id="view"><div class="glass">Sebentar, lagi ambil harga terbaru…</div></div>
-<div class="glass"><b style="font-size:17px">Jadwal rekapan jurnal</b><p class="note">Rekapan itu cuma jurnal tradingmu — winrate, equity, trade terakhir. Pantauan pasar dan kalender terpisah di tab atas. Pengiriman otomatisnya dari bot: ketik /jadwal 07:00 di chat bot. Jam di bawah ini cuma pengingat yang tersimpan di HP-mu.</p><input id="sched" type="time" value="07:00"><button class="btn" onclick="saveSched()">Simpan jam pengingat</button><p class="note" id="schedNote"></p></div>
 <button class="btn" onclick="load()">Refresh harga</button>
-<p class="note">Data dari Binance Vision, Kraken, dan CoinGecko. Versi terminal-pro · 26 Des 20:40 WIB. Ini bahan pantauan, bukan saran keuangan — keputusan tetap di tanganmu.</p>
+<p class="note">Data dari Binance Vision, Kraken, dan CoinGecko. Versi terminal-pro · 26 Des 20:48 WIB. Ini bahan pantauan, bukan saran keuangan — keputusan tetap di tanganmu.</p>
 <script>
 const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand();try{tg.disableVerticalSwipes();}catch(e){}}
 let data={},prices={},cur='XAUUSD',tf='1h',mode='chart',ws=null,wsKey='',viewN=60,pan=0,lastTickAt=0;
@@ -106,7 +105,7 @@ function render(){
  <div class="glass"><div class="row"><b>${d.label}</b><span class="bias ${d.cls}">${d.bias}</span></div>
  <div class="hero" id="heroPrice">${fmt(d.price,cur==='BTC'?0:2)}</div>
  <span id="heroChg" class="chg ${d.chg>=0?'up':'down'}">${d.chg>=0?'▲ +':'▼ '}${fmt(d.chg)}% · 24 jam terakhir</span>
- <div class="tabs" style="margin-top:12px;grid-template-columns:repeat(7,1fr)"><button class="tf" data-tf="1m" onclick="setTf('1m')">1m</button><button class="tf" data-tf="5m" onclick="setTf('5m')">5m</button><button class="tf" data-tf="15m" onclick="setTf('15m')">15m</button><button class="tf" data-tf="30m" onclick="setTf('30m')">30m</button><button class="tf" data-tf="1h" onclick="setTf('1h')">1H</button><button class="tf" data-tf="4h" onclick="setTf('4h')">4H</button><button class="tf" data-tf="1d" onclick="setTf('1d')">1D</button></div><div class="chartwrap"><canvas id="chart" width="720" height="380"></canvas><div class="zbtns"><button onclick="zoomChart(0.7)" aria-label="Zoom in">+</button><button onclick="zoomChart(1.45)" aria-label="Zoom out">−</button><button onclick="resetView()" aria-label="Kembali live" style="font-size:15px">⟳</button></div></div><p class="note" style="margin:4px 0 0">Geser kanan-kiri buat pan · cubit zoom · ketuk buat crosshair · ⟳ balik ke live</p>
+ <div class="tabs" style="margin-top:12px;grid-template-columns:repeat(7,1fr)"><button class="tf" data-tf="1m" onclick="setTf('1m')">1m</button><button class="tf" data-tf="5m" onclick="setTf('5m')">5m</button><button class="tf" data-tf="15m" onclick="setTf('15m')">15m</button><button class="tf" data-tf="30m" onclick="setTf('30m')">30m</button><button class="tf" data-tf="1h" onclick="setTf('1h')">1H</button><button class="tf" data-tf="4h" onclick="setTf('4h')">4H</button><button class="tf" data-tf="1d" onclick="setTf('1d')">1D</button></div><div class="chartwrap"><canvas id="chart" width="720" height="380"></canvas><div class="zbtns"><button onclick="resetView()" aria-label="Kembali live" style="font-size:15px">⟳</button></div></div><p class="note" style="margin:4px 0 0">Geser kanan-kiri buat pan · cubit zoom · ketuk buat crosshair · ⟳ balik ke live</p>
  <div class="ohlc" id="ohlc"></div><div class="book"><div><small>BID</small><b id="bid" style="color:#00e676">—</b></div><div><small>SPREAD</small><b id="spread">—</b></div><div><small>ASK</small><b id="ask" style="color:#ff5252">—</b></div></div>
  <div class="lbl" style="margin-top:10px"><span>Support ${fmt(d.sup[1],0)}</span><span>Resistance ${fmt(d.res[1],0)}</span></div>
  <div class="srbar"><div class="srdot" style="left:${pos}%"></div></div></div>
@@ -230,7 +229,6 @@ async function setTf(t){if(t===tf&&data[cur])return;tf=t;wsKey='';dispPrice=null
  if(seq!==loadSeq||mode!=='chart'||cur!==sym)return;
  render();connectWS();
 }
-function saveSched(){localStorage.setItem('jn_sched',document.getElementById('sched').value);document.getElementById('schedNote').textContent='Siap, pengingatmu jam '+document.getElementById('sched').value+' WIB. Biar rekapan jurnal terkirim otomatis, pasang juga /jadwal '+document.getElementById('sched').value+' di bot.';}
 async function showNews(){mode='news';setTab('News');
  document.getElementById('view').innerHTML='<div class="glass">Sebentar, lagi kumpulin news minggu ini…</div>';
  const feeds=['https://www.coindesk.com/arc/outboundfeeds/rss/','https://cointelegraph.com/rss','https://www.kitco.com/rss/kitconews.xml'];
@@ -459,7 +457,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('.tf');if(b)setTf
  const diff=target-dispPrice;
  if(Math.abs(diff)>target*1e-7){dispPrice+=diff*0.22;draw(data[cur].candles);}
 })();
-const sc=localStorage.getItem('jn_sched');if(sc){document.getElementById('sched').value=sc;document.getElementById('schedNote').textContent='Pengingatmu sekarang jam '+sc+' WIB. Pengiriman otomatisnya lewat /jadwal di bot.';}load();setInterval(()=>{if(mode!=='chart')load();},60000);connectWS();
+load();setInterval(()=>{if(mode!=='chart')load();},60000);connectWS();
 setInterval(async()=>{ // fallback REST 700ms: jalan walau semua WS diblokir webview
  if(mode!=='chart'||!data[cur])return;
  const forSym=cur,sym=cur==='BTC'?'BTCUSDT':'PAXGUSDT';
