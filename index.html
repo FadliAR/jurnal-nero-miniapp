@@ -10,7 +10,7 @@ body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;col
 .live:before{content:"● ";animation:pulse 1.6s infinite}@keyframes pulse{50%{opacity:.25}}
 h1{font-size:30px;margin:8px 0 2px;letter-spacing:.5px}h1 span{color:#f5c542}
 .sub{color:#a99f83;font-size:13px;margin-bottom:16px}
-.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;background:rgba(255,255,255,.05);border:1px solid rgba(245,197,66,.18);padding:6px;border-radius:16px;backdrop-filter:blur(12px)}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:rgba(255,255,255,.05);border:1px solid rgba(245,197,66,.18);padding:6px;border-radius:16px;backdrop-filter:blur(12px)}
 .tabs button{border:0;border-radius:12px;padding:13px;background:transparent;color:#cfc4a3;font-weight:800;font-size:16px;transition:.25s}
 .tabs button.on{background:linear-gradient(135deg,#ffe08a,#f5c542);color:#1a1200;box-shadow:0 6px 20px rgba(245,197,66,.35)}
 .glass{background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid rgba(245,197,66,.16);border-radius:22px;padding:18px;margin:14px 0;backdrop-filter:blur(14px);box-shadow:0 14px 36px rgba(0,0,0,.45);animation:rise .5s ease both}
@@ -41,7 +41,7 @@ select,input{width:100%;padding:13px;border-radius:14px;border:1px solid rgba(24
 <div class="top"><div class="logo">◆ JURNAL NERO</div><div class="live">LIVE</div></div>
 <h1>Pasar <span>Global</span></h1>
 <div class="sub">XAUUSD & BTC · <span id="time">memuat…</span></div>
-<div class="tabs"><button id="tab-XAUUSD" class="on" onclick="show('XAUUSD')">🥇 XAUUSD</button><button id="tab-BTC" onclick="show('BTC')">₿ BTC</button><button onclick="showNews()">📰 News</button><button onclick="showCal()">📅 Kalender</button><button onclick="document.getElementById('alertCard').scrollIntoView({behavior:'smooth'})">⏰ Alert</button></div>
+<div class="tabs"><button id="tab-XAUUSD" class="on" onclick="show('XAUUSD')">🥇 XAUUSD</button><button id="tab-BTC" onclick="show('BTC')">₿ BTC</button><button onclick="showNews()">📰 News</button><button onclick="showCal()">📅 Kalender</button><button onclick="document.getElementById('alertCard').scrollIntoView({behavior:'smooth'})">⏰ Alert</button><button onclick="showJournal()">📓 Jurnal</button></div>
 <div id="view"><div class="glass">Memuat harga live…</div></div>
 <div class="glass" id="alertCard"><b style="font-size:18px">⏰ Alert harga</b>
 <select id="aSym"><option>XAUUSD</option><option>BTC</option></select>
@@ -138,6 +138,45 @@ async function showCal(){
   const rows=ev.filter(e=>['High','Medium'].includes(e.impact)&&new Date(e.date)>now).sort((a,b)=>new Date(a.date)-new Date(b.date)).slice(0,15);
   document.getElementById('view').innerHTML='<div class="glass"><b style="font-size:19px">📅 Kalender Forex</b><p class="note">Jam WIB · 🔴 High · 🟠 Medium</p>'+rows.map(e=>{const d=new Date(e.date);return `<p>${e.impact==='High'?'🔴':'🟠'} <b>${d.toLocaleString('id-ID',{timeZone:'Asia/Jakarta',weekday:'short',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})} WIB</b> [${e.country}] ${e.title}${e.forecast?' · F '+e.forecast:''}${e.previous?' · P '+e.previous:''}</p>`;}).join('')+'<p class="note">Sumber ForexFactory. XAU/BTC paling sensitif data USD.</p></div>';
  }catch(e){document.getElementById('view').innerHTML='<div class="glass err">Kalender gagal dimuat.</div>';}
+}
+let trades=JSON.parse(localStorage.getItem('jn_trades')||'[]');
+function saveTrades(){localStorage.setItem('jn_trades',JSON.stringify(trades));}
+function addTrade(){
+ const g=id=>document.getElementById(id).value;
+ const t={date:new Date().toISOString(),pair:g('jPair'),dir:g('jDir'),entry:+g('jEntry'),exit:+g('jExit'),lot:+g('jLot'),pnl:+g('jPnl'),note:g('jNote')};
+ if(!t.entry||isNaN(t.pnl))return alert('Isi entry dan PnL dulu');
+ trades.unshift(t);saveTrades();showJournal();
+}
+function delTrade(i){trades.splice(i,1);saveTrades();showJournal();}
+function showJournal(){
+ const today=new Date().toDateString(),week=Date.now()-7*86400e3;
+ const sum=f=>trades.filter(f).reduce((a,t)=>a+t.pnl,0);
+ const wins=trades.filter(t=>t.pnl>0).length,wr=trades.length?Math.round(wins/trades.length*100):0;
+ document.getElementById('view').innerHTML=`<div class="glass"><b style="font-size:19px">📓 Jurnal Trading</b>
+ <div class="grid" style="margin-top:12px">
+  <div class="box"><small>PnL Hari Ini</small><b class="${sum(t=>new Date(t.date).toDateString()===today)>=0?'up':'down'}">${fmt(sum(t=>new Date(t.date).toDateString()===today))}</b></div>
+  <div class="box"><small>PnL 7 Hari</small><b class="${sum(t=>new Date(t.date)>week)>=0?'up':'down'}">${fmt(sum(t=>new Date(t.date)>week))}</b></div>
+  <div class="box"><small>Total PnL</small><b>${fmt(sum(()=>true))}</b></div>
+  <div class="box"><small>Winrate</small><b>${wr}% · ${trades.length} trade</b></div>
+ </div><canvas id="pnlChart" width="720" height="300"></canvas></div>
+ <div class="glass"><b>➕ Catat Trade</b>
+ <select id="jPair"><option>XAUUSD</option><option>BTC</option><option>ETH</option><option>Lainnya</option></select>
+ <select id="jDir"><option>BUY</option><option>SELL</option></select>
+ <input id="jEntry" type="number" step="any" placeholder="Harga entry">
+ <input id="jExit" type="number" step="any" placeholder="Harga exit">
+ <input id="jLot" type="number" step="any" placeholder="Lot / ukuran">
+ <input id="jPnl" type="number" step="any" placeholder="PnL (contoh 25.5 atau -10)">
+ <input id="jNote" type="text" placeholder="Catatan (alasan entry, emosi, evaluasi)">
+ <button class="btn" onclick="addTrade()">Simpan Trade</button>
+ <p class="note">Tersimpan lokal di perangkatmu, tidak dikirim ke server.</p></div>
+ <div class="glass"><b>Riwayat</b>${trades.length?trades.map((t,i)=>`<p><b>${t.pair} ${t.dir}</b> ${fmt(t.entry)} → ${fmt(t.exit)} · lot ${t.lot||'-'} · <b class="${t.pnl>=0?'up':'down'}">${t.pnl>=0?'+':''}${fmt(t.pnl)}</b><br><small style="color:#a99f83">${new Date(t.date).toLocaleString('id-ID')} ${t.note?'· '+t.note:''}</small> <button onclick="delTrade(${i})" style="float:right;border:0;border-radius:8px;background:#3a1414;color:#f87171;padding:3px 9px">✕</button></p>`).join(''):'<p class="note">Belum ada trade tercatat.</p>'}</div>`;
+ const cv=document.getElementById('pnlChart');if(cv&&trades.length){const ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+  let cum=0;const pts=[...trades].reverse().map(t=>cum+=t.pnl);
+  const hi=Math.max(...pts,0),lo=Math.min(...pts,0),pad=(hi-lo)*.15||1,Y=v=>H-((v-lo+pad)/(hi-lo+2*pad))*H;
+  ctx.strokeStyle='rgba(245,197,66,.25)';ctx.beginPath();ctx.moveTo(0,Y(0));ctx.lineTo(W,Y(0));ctx.stroke();
+  ctx.beginPath();pts.forEach((v,i)=>{const x=pts.length<2?W/2:i/(pts.length-1)*W;i?ctx.lineTo(x,Y(v)):ctx.moveTo(x,Y(v));});
+  ctx.strokeStyle='#f5c542';ctx.lineWidth=4;ctx.stroke();
+  ctx.fillStyle='#a99f83';ctx.font='22px sans-serif';ctx.fillText('PnL kumulatif '+fmt(cum),10,28);}
 }
 async function load(){
  document.getElementById('time').textContent='memuat…';
