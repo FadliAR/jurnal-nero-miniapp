@@ -70,7 +70,7 @@ function analyze(sym,label,candles,spot){
  prices[sym]=price;
  const last24=candles.slice(-24);return{sym,label,candles,price,hi24:Math.max(...last24.map(x=>x.h)),lo24:Math.min(...last24.map(x=>x.l)),chg:(price/dayAgo-1)*100,rsi:rsi(closes),s20,s50,res,sup,bias,cls,target,invalid};
 }
-function show(sym){mode='chart';cur=sym;connectWS();document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('on'));document.getElementById('tab-'+sym).classList.add('on');render();}
+function show(sym){mode='chart';cur=sym;dispPrice=null;connectWS();document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('on'));document.getElementById('tab-'+sym).classList.add('on');render();}
 function render(){
  const d=data[cur];if(!d){document.getElementById('view').innerHTML='<div class="glass err">Harga lagi gagal dimuat. Coba refresh sebentar lagi.</div>';return;}
  const pos=Math.min(98,Math.max(2,(d.price-d.sup[1])/(d.res[1]-d.sup[1])*100));
@@ -99,9 +99,13 @@ function render(){
  </div><div class="glass"><b>Catatan hari ini</b><p class="note" style="font-size:14px;color:#e8dcbc">Biasnya <b>${d.bias}</b>. Zona pantau ${fmt(d.sup[0],0)}–${fmt(d.res[0],0)}. Kalau break ${fmt(d.res[0],0)}, jalan ke ${fmt(d.res[1],0)} kebuka. Sebaliknya jebol ${fmt(d.sup[0],0)} bisa lanjut turun ke ${fmt(d.sup[1],0)}. RSI di ${fmt(d.rsi,1)}${d.rsi>70?', sudah overbought jadi rawan koreksi':d.rsi<30?', sudah oversold jadi rawan rebound':', masih netral'}. Hindari entry mepet rilis data besar, cek tab Kalender dulu.</p></div>`;
  document.querySelectorAll('.tf').forEach(b=>b.classList.toggle('on',b.dataset.tf===tf));draw(d.candles);
 }
+let dispPrice=null;
 function draw(candles){
- const cv=document.getElementById('chart');if(!cv)return;const ctx=cv.getContext('2d'),W=cv.width,H=cv.height;ctx.clearRect(0,0,W,H);
- const c=candles.slice(-60),hi=Math.max(...c.map(x=>x.h)),lo=Math.min(...c.map(x=>x.l)),pad=(hi-lo)*.1||1;
+ const cv=document.getElementById('chart');if(!cv)return;
+ const dpr=Math.min(window.devicePixelRatio||1,2),cw=cv.clientWidth||340,ch=320;
+ if(cv.width!==Math.round(cw*dpr)||cv.height!==Math.round(ch*dpr)){cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr);}
+ const ctx=cv.getContext('2d'),W=cw,H=ch;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+ let c=candles.slice(-60);if(dispPrice!=null&&c.length){c=c.slice();const L={...c.at(-1)};L.c=dispPrice;L.h=Math.max(L.h,dispPrice);L.l=Math.min(L.l,dispPrice);c[c.length-1]=L;}const hi=Math.max(...c.map(x=>x.h)),lo=Math.min(...c.map(x=>x.l)),pad=(hi-lo)*.1||1;
  const Y=v=>H-((v-lo+pad)/(hi-lo+2*pad))*H,bw=W/c.length;
  ctx.strokeStyle='rgba(245,197,66,.12)';for(let i=1;i<4;i++){ctx.beginPath();ctx.moveTo(0,H*i/4);ctx.lineTo(W,H*i/4);ctx.stroke();}
  ctx.beginPath();c.forEach((x,i)=>{const px=i*bw+bw/2;i?ctx.lineTo(px,Y(x.c)):ctx.moveTo(px,Y(x.c));});
@@ -110,15 +114,15 @@ function draw(candles){
  ctx.beginPath();ctx.moveTo(cx,Y(x.h));ctx.lineTo(cx,Y(x.l));ctx.stroke();
  const y1=Y(Math.max(x.o,x.c)),y2=Y(Math.min(x.o,x.c));ctx.fillRect(cx-bw*.3,y1,bw*.6,Math.max(3,y2-y1));});
  const lp=c.at(-1).c,ly=Y(lp),upDay=lp>=c.at(-1).o;
- ctx.setLineDash([8,7]);ctx.strokeStyle=upDay?'#4ade80':'#f87171';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,ly);ctx.lineTo(W,ly);ctx.stroke();ctx.setLineDash([]);
- ctx.fillStyle=upDay?'#4ade80':'#f87171';ctx.beginPath();ctx.arc(W-8,ly,7,0,7);ctx.fill();
- ctx.font='bold 24px sans-serif';const lt=fmt(lp,cur==='BTC'?0:2),tw=ctx.measureText(lt).width+22;
- ctx.fillRect(W-tw-4,Math.max(2,Math.min(H-38,ly-18)),tw,36);ctx.fillStyle='#07080d';ctx.fillText(lt,W-tw+7,Math.max(28,Math.min(H-12,ly+8)));
- ctx.fillStyle='#a99f83';ctx.font='22px sans-serif';ctx.fillText(fmt(hi,0),10,28);ctx.fillText(fmt(lo,0),10,H-10);
+ ctx.setLineDash([5,4]);ctx.strokeStyle=upDay?'#4ade80':'#f87171';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,ly);ctx.lineTo(W,ly);ctx.stroke();ctx.setLineDash([]);
+ ctx.fillStyle=upDay?'#4ade80':'#f87171';ctx.beginPath();ctx.arc(W-5,ly,4,0,7);ctx.fill();
+ ctx.font='bold 13px sans-serif';const lt=fmt(lp,cur==='BTC'?0:2),tw=ctx.measureText(lt).width+14;
+ ctx.fillRect(W-tw-2,Math.max(2,Math.min(H-22,ly-11)),tw,22);ctx.fillStyle='#07080d';ctx.fillText(lt,W-tw+5,Math.max(16,Math.min(H-7,ly+4.5)));
+ ctx.fillStyle='#a99f83';ctx.font='11px sans-serif';ctx.fillText(fmt(hi,0),6,15);ctx.fillText(fmt(lo,0),6,H-6);
  const oc=document.getElementById('ohlc'),L=c.at(-1);if(oc)oc.innerHTML=`<span>O <b>${fmt(L.o)}</b></span><span>H <b>${fmt(L.h)}</b></span><span>L <b>${fmt(L.l)}</b></span><span>C <b>${fmt(L.c)}</b></span><span>${tf.toUpperCase()} · Binance live</span>`;
 }
 let loadSeq=0;
-async function setTf(t){if(t===tf&&data[cur])return;tf=t;wsKey='';
+async function setTf(t){if(t===tf&&data[cur])return;tf=t;wsKey='';dispPrice=null;
  document.querySelectorAll('.tf').forEach(b=>b.classList.toggle('on',b.dataset.tf===tf));
  const oc=document.getElementById('ohlc');if(oc)oc.innerHTML='<span>Memuat '+t.toUpperCase()+'…</span>';
  const seq=++loadSeq,sym=cur;
@@ -277,6 +281,13 @@ async function load(){
  if(mode==='chart'){render();connectWS();}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('.tf');if(b)setTf(b.dataset.tf);});
+(function anim(){requestAnimationFrame(anim);
+ if(mode!=='chart'||!data[cur]||document.hidden)return;
+ const target=data[cur].price;if(target==null||isNaN(target))return;
+ if(dispPrice==null||Math.abs(target-dispPrice)/target>0.02)dispPrice=target;
+ const diff=target-dispPrice;
+ if(Math.abs(diff)>target*1e-7){dispPrice+=diff*0.22;draw(data[cur].candles);}
+})();
 const sc=localStorage.getItem('jn_sched');if(sc){document.getElementById('sched').value=sc;document.getElementById('schedNote').textContent='Jadwalmu sekarang jam '+sc+' WIB tiap hari.';}load();setInterval(load,60000);connectWS();
 setInterval(async()=>{ // fallback 1 detik: ticker REST, jalan walau WS diblokir webview
  if(mode!=='chart'||!data[cur]||document.hidden)return;
