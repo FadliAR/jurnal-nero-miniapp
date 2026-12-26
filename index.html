@@ -51,13 +51,13 @@ const fmt=(n,d=2)=>n==null||isNaN(n)?'—':Number(n).toLocaleString('en-US',{min
 function rsi(c,p=14){if(c.length<=p)return null;let g=0,l=0;for(let i=c.length-p;i<c.length;i++){const d=c[i]-c[i-1];d>0?g+=d:l-=d;}return l===0?100:100-100/(1+(g/p)/(l/p));}
 const sma=(c,p)=>c.length<p?null:c.slice(-p).reduce((a,b)=>a+b,0)/p;
 async function getJSON(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw 0;return await r.json();}finally{clearTimeout(t);}}
-async function binance(s,i){const j=await getJSON(`https://data-api.binance.vision/api/v3/klines?symbol=${s}&interval=${i}&limit=80`);return j.map(x=>({o:+x[1],h:+x[2],l:+x[3],c:+x[4]}));}
+async function binance(s,i){const j=await getJSON(`https://data-api.binance.vision/api/v3/klines?symbol=${s}&interval=${i}&limit=500`);return j.map(x=>({o:+x[1],h:+x[2],l:+x[3],c:+x[4]}));}
 async function kraken(p,i){const j=await getJSON(`https://api.kraken.com/0/public/OHLC?pair=${p}&interval=${i}`);const k=Object.keys(j.result).find(x=>x!=='last');return j.result[k].map(x=>({o:+x[1],h:+x[2],l:+x[3],c:+x[4]}));}
 async function cg(id,d){const j=await getJSON(`https://api.coingecko.com/api/v3/coins/${id}/market_chart?vs_currency=usd&days=${d}`);const p=j.prices.map(x=>x[1]);return p.map((c,i)=>({o:p[i-1]??c,h:Math.max(c,p[i-1]??c),l:Math.min(c,p[i-1]??c),c}));}
 async function firstOk(f){let e;for(const x of f){try{const v=await x();if(v?.length>10)return v;}catch(err){e=err;}}throw e;}
 async function goldSpot(){try{const j=await getJSON('https://api.gold-api.com/price/XAU');if(j.price)return +j.price;}catch(e){}try{const j=await getJSON('https://api.coingecko.com/api/v3/simple/price?ids=pax-gold&vs_currencies=usd');return j['pax-gold'].usd;}catch(e){return null;}}
 function analyze(sym,label,candles,spot){
- const closes=candles.map(x=>x.c),price=spot??closes.at(-1),dayAgo=closes.at(-25)??closes[0];
+ const closes=candles.map(x=>x.c),price=spot??closes.at(-1),bpd={'1m':1440,'5m':288,'15m':96,'30m':48,'1h':24,'4h':6,'1d':1}[tf]||24,dayAgo=closes.at(-(bpd+1))??closes[0];
  const recent=candles.slice(-48);
  const res=[...recent].sort((a,b)=>b.h-a.h).slice(0,2).map(x=>x.h).sort((a,b)=>a-b);
  const sup=[...recent].sort((a,b)=>a.l-b.l).slice(0,2).map(x=>x.l).sort((a,b)=>b-a);
@@ -76,7 +76,7 @@ function render(){
  <div class="glass"><div class="row"><b>${d.label}</b><span class="bias ${d.cls}">${d.bias}</span></div>
  <div class="hero" id="heroPrice">${fmt(d.price,cur==='BTC'?0:2)}</div>
  <span id="heroChg" class="chg ${d.chg>=0?'up':'down'}">${d.chg>=0?'▲ +':'▼ '}${fmt(d.chg)}% · 24 jam terakhir</span>
- <div class="tabs" style="margin-top:12px;grid-template-columns:repeat(3,1fr)"><button class="tf" data-tf="1h" onclick="setTf('1h')">1H</button><button class="tf" data-tf="4h" onclick="setTf('4h')">4H</button><button class="tf" data-tf="1d" onclick="setTf('1d')">1D</button></div><canvas id="chart" width="720" height="380"></canvas>
+ <div class="tabs" style="margin-top:12px;grid-template-columns:repeat(7,1fr)"><button class="tf" data-tf="1m" onclick="setTf('1m')">1m</button><button class="tf" data-tf="5m" onclick="setTf('5m')">5m</button><button class="tf" data-tf="15m" onclick="setTf('15m')">15m</button><button class="tf" data-tf="30m" onclick="setTf('30m')">30m</button><button class="tf" data-tf="1h" onclick="setTf('1h')">1H</button><button class="tf" data-tf="4h" onclick="setTf('4h')">4H</button><button class="tf" data-tf="1d" onclick="setTf('1d')">1D</button></div><canvas id="chart" width="720" height="380"></canvas>
  <div class="lbl"><span>Support ${fmt(d.sup[1],0)}</span><span>Resistance ${fmt(d.res[1],0)}</span></div>
  <div class="srbar"><div class="srdot" style="left:${pos}%"></div></div></div>
  <div class="glass"><div class="row"><b>RSI 14</b><b>${fmt(d.rsi,1)}</b></div>
@@ -237,7 +237,7 @@ function connectWS(){
   // XAU: candle PAXG, hero tetap spot bila sudah ada; pakai gerak PAXG sebagai proxy tick
   const prev=d.price;
   if(cur==='BTC')d.price=price;else d.price=prev+(price-(d._paxg??price)),d._paxg=price;
-  const closes=d.candles.map(x=>x.c),dayAgo=closes.at(-25)??closes[0];d.chg=(d.price/dayAgo-1)*100;
+  const closes=d.candles.map(x=>x.c),bpd={'1m':1440,'5m':288,'15m':96,'30m':48,'1h':24,'4h':6,'1d':1}[tf]||24,dayAgo=closes.at(-(bpd+1))??closes[0];d.chg=(d.price/dayAgo-1)*100;
   const hp=document.getElementById('heroPrice'),hc=document.getElementById('heroChg');
   if(hp){hp.textContent=fmt(d.price,cur==='BTC'?0:2);hp.style.color=d.price>prev?'#4ade80':d.price<prev?'#f87171':'#f7efdb';clearTimeout(hp._t);hp._t=setTimeout(()=>hp.style.color='#f7efdb',350);}
   if(hc){hc.className='chg '+(d.chg>=0?'up':'down');hc.textContent=(d.chg>=0?'▲ +':'▼ ')+fmt(d.chg)+'% · 24 jam terakhir';}
@@ -249,8 +249,8 @@ function connectWS(){
 }
 async function load(){
  document.getElementById('time').textContent='sebentar…';
- const xau=(async()=>{const[c,s]=await Promise.all([firstOk([()=>binance('PAXGUSDT',tf),()=>kraken('PAXGUSD',tf==='1d'?1440:tf==='4h'?240:60),()=>cg('pax-gold',90)]),goldSpot()]);return analyze('XAUUSD','XAUUSD · Emas',c,s);})();
- const btc=(async()=>analyze('BTC','BTC/USD',await firstOk([()=>binance('BTCUSDT',tf),()=>kraken('XBTUSD',tf==='1d'?1440:tf==='4h'?240:60),()=>cg('bitcoin',3)])))();
+ const xau=(async()=>{const[c,s]=await Promise.all([firstOk([()=>binance('PAXGUSDT',tf),()=>kraken('PAXGUSD',{'1m':1,'5m':5,'15m':15,'30m':30,'1h':60,'4h':240,'1d':1440}[tf]),()=>cg('pax-gold',90)]),goldSpot()]);return analyze('XAUUSD','XAUUSD · Emas',c,s);})();
+ const btc=(async()=>analyze('BTC','BTC/USD',await firstOk([()=>binance('BTCUSDT',tf),()=>kraken('XBTUSD',{'1m':1,'5m':5,'15m':15,'30m':30,'1h':60,'4h':240,'1d':1440}[tf]),()=>cg('bitcoin',3)])))();
  const[a,b]=await Promise.allSettled([xau,btc]);
  if(a.status==='fulfilled')data.XAUUSD=a.value;if(b.status==='fulfilled')data.BTC=b.value;
  document.getElementById('time').textContent=new Date().toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB';
