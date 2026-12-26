@@ -57,8 +57,6 @@ table.jtbl{border-collapse:collapse;min-width:1020px;width:100%;font-size:11.5px
 .donut{width:132px;height:132px}.donut .big{font-size:25px;font-weight:900;fill:#fff}.donut .sm{font-size:10px;fill:var(--mut)}
 .eqchart{height:190px!important;border-top:1px solid var(--line)!important}
 .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.fgrid .full{grid-column:1/-1}
-.lotout{background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--grn);padding:13px;margin-top:10px;line-height:1.65}
-.lotout b{color:var(--grn);font-size:18px}
 a{color:var(--yel)}
 .subchart{height:92px!important;border-top:0!important}
 .indlbl{display:flex;justify-content:space-between;align-items:center;margin:10px 0 0;padding:7px 10px;border:1px solid var(--line);border-bottom:0;background:var(--panel2);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
@@ -91,10 +89,10 @@ a{color:var(--yel)}
 <div class="tape" id="tape">XAUUSD — · BTC — · TERMINAL PRO · LIVE</div>
 <div class="top"><div><div class="logo">TERMINAL PRO</div><h1>JURNAL<span>_</span>NERO</h1></div><div class="live" id="liveBadge">LIVE</div></div>
 <div class="sub">Emas & Bitcoin · update <span id="time">memuat…</span></div>
-<div class="tabs main"><button id="tab-Pair" onclick="showPairs()">Pair</button><button id="tab-XAUUSD" class="on" onclick="show('XAUUSD')">XAUUSD</button><button id="tab-BTC" onclick="show('BTC')">BTC</button><button id="tab-News" onclick="showNews()">News</button><button id="tab-Kalender" onclick="showCal()">Kalender</button><button id="tab-Signal" onclick="showSignal()">Signal</button><button id="tab-Analisa" onclick="showAnalisa()">Analisa</button><button id="tab-Jurnal" onclick="showJournal()">Jurnal</button><button id="tab-Referral" onclick="showReferral()">Referral</button></div>
+<div class="tabs main"><button id="tab-Pair" onclick="showPairs()">Pair</button><button id="tab-XAUUSD" class="on" onclick="show('XAUUSD')">XAUUSD</button><button id="tab-BTC" onclick="show('BTC')">BTC</button><button id="tab-Kalender" onclick="showCal()">Kalender</button><button id="tab-Signal" onclick="showSignal()">Signal</button><button id="tab-Analisa" onclick="showAnalisa()">Analisa</button><button id="tab-Jurnal" onclick="showJournal()">Jurnal</button><button id="tab-Referral" onclick="showReferral()">Referral</button></div>
 <div id="view"><div class="glass">Sebentar, lagi ambil harga terbaru…</div></div>
 <button class="btn" onclick="load()">Refresh harga</button>
-<p class="note">Data dari Binance Vision, Kraken, CoinGecko, dan Frankfurter (forex). Versi terminal-pro · analisa pilihan timeframe 1m–1D · 26 Des 21:27 WIB. Ini bahan pantauan, bukan saran keuangan — keputusan tetap di tanganmu.</p>
+<p class="note">Data dari Binance Vision, Kraken, CoinGecko, dan Frankfurter (forex). Versi terminal-pro · tanpa News & Lot Calculator · 26 Des 21:28 WIB. Ini bahan pantauan, bukan saran keuangan — keputusan tetap di tanganmu.</p>
 <script>
 const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand();try{tg.disableVerticalSwipes();}catch(e){}}
 let data={},prices={},cur='XAUUSD',tf='1h',anTf='1h',mode='chart',ws=null,wsKey='',viewN=60,pan=0,lastTickAt=0;
@@ -433,36 +431,6 @@ function copyRef(){const i=document.getElementById('refInput');i.select();
 function shareRef(){const u='https://t.me/share/url?url='+encodeURIComponent(refLink())+'&text='+encodeURIComponent('Jurnal trading + grafik live XAUUSD, BTC, forex, crypto — gratis di JURNAL NERO');
  if(tg?.openTelegramLink)tg.openTelegramLink(u);else window.open(u,'_blank');}
 function openBroker(url){if(!url)return;if(tg?.openLink)tg.openLink(url);else window.open(url,'_blank');}
-async function showNews(){mode='news';setTab('News');
- document.getElementById('view').innerHTML='<div class="glass">Sebentar, lagi kumpulin news minggu ini…</div>';
- const feeds=['https://www.coindesk.com/arc/outboundfeeds/rss/','https://cointelegraph.com/rss','https://www.kitco.com/rss/kitconews.xml'];
- let items=[];
- for(const f of feeds){try{const j=await getJSON('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(f));items.push(...(j.items||[]));}catch(e){}}
- const kw=/gold|xau|bitcoin|btc|crypto|fed|inflation|dollar|treasury|etf/i;
- items=items.filter(x=>kw.test(x.title)).slice(0,8);const tot=items.reduce((a,x)=>a+sentiment(x.title)[1],0);
- document.getElementById('view').innerHTML='<div class="glass"><b style="font-size:19px">News minggu ini</b>'+(items.length?items.map(x=>`<p><a href="${escJ(x.link)}" target="_blank" rel="noopener" style="color:#ffd740;text-decoration:none;font-weight:700">${escJ(x.title)}</a><br><small style="color:#7d8b96">${(x.pubDate||'').slice(0,16)} · ${sentiment(x.title)[0]==='Bullish'?'🟢':sentiment(x.title)[0]==='Bearish'?'🔴':'🟡'} ${sentiment(x.title)[0]} · Impact ${impact(x.title)}</small><br><small style="color:#c9d6df">📌 ${reason(x.title)}</small></p>`).join(''):'<p class="err">News lagi gagal dimuat, coba lagi sebentar.</p>')+`<p class="note" style="font-size:14px;color:#c9d6df">Kalau dibaca sekilas, sentimen headline minggu ini ${tot>0?'condong bullish':tot<0?'condong bearish':'netral'} (skor ${tot}). Dolar menguat dan Fed hawkish biasanya menekan emas dan BTC; sinyal rate cut ngangkat emas, inflow ETF ngangkat BTC.</p></div>`;
-}
-const BULL=['surge','rally','record','gain','rise','jump','soar','bullish','inflow','rate cut','safe haven'],BEAR=['drop','fall','crash','plunge','selloff','bearish','outflow','ban','hack','hawkish'];
-function sentiment(t){t=t.toLowerCase();const b=BULL.filter(w=>t.includes(w)).length,r=BEAR.filter(w=>t.includes(w)).length;return[b>r?'Bullish':r>b?'Bearish':'Netral',b-r];}
-function impact(t){t=t.toLowerCase();if(/\b(fed|federal reserve|cpi|nfp|nonfarm|ban|sec|rate hike|rate cut|interest rate|inflation|powell|fomc|jobs report|gdp|tariff|war)\b/.test(t))return'🔴 High';if(/\b(etf|bank|banking|treasury|dollar|yield|regulation|approval|institutional|whale|hack|exchange)\b/.test(t))return'🟠 Medium';return'🟡 Low';}
-function reason(t0){const t=t0.toLowerCase(),has=(...ws)=>ws.some(w=>new RegExp('\\b'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b').test(t)),sent=sentiment(t0)[0];
- if(has('ban','banning','crackdown'))return'Catatan: ada larangan/tekanan regulasi, pasar biasanya langsung risk-off. Dampak: BTC cenderung tertekan, XAU relatif lebih tahan karena safe-haven.';
- if(has('sec','regulation','regulator','lawsuit','court'))return'Catatan: urusan regulator, arahnya tergantung hasil akhirnya, jadi sementara netral tapi waspada. Dampak: BTC paling sensitif, XAU biasanya cuma ikut volatil sebentar.';
- if(has('hawkish','rate hike','higher for longer'))return'Catatan: nada Fed keras, dolar dan yield naik, aset tanpa bunga jadi kurang menarik. Dampak: XAU dan BTC sama-sama tertekan.';
- if(has('rate cut','cut rates','dovish','easing'))return'Catatan: sinyal suku bunga turun bikin dolar melemah dan likuiditas longgar. Dampak: XAU terbantu naik, BTC juga ikut dapat angin.';
- if(has('inflation','cpi'))return'Catatan: data inflasi nentuin arah kebijakan Fed berikutnya. Dampak: inflasi panas menekan XAU/BTC, inflasi adem ngangkat dua-duanya.';
- if(has('etf')&&has('inflow','approval','launch'))return'Catatan: uang institusi masuk lewat ETF, demand beneran nambah. Dampak: BTC terbantu naik, XAU netral.';
- if(has('etf')&&has('outflow'))return'Catatan: uang keluar dari ETF, demand institusi lagi kendor. Dampak: BTC tertekan, XAU netral.';
- if(has('hack','exploit','stolen'))return'Catatan: ada insiden keamanan, kepercayaan pasar biasanya goyang. Dampak: BTC tertekan, XAU bisa dapat bid safe-haven.';
- if(has('bank','banking','sberbank'))return'Catatan: bank mulai buka akses trading crypto, adopsi nambah pelan-pelan. Dampak: BTC condong positif jangka menengah, XAU netral.';
- if(has('mining','miner'))return'Catatan: kabar seputar miner, efeknya ke supply dan sentimen jaringan. Dampak: BTC bisa goyang, XAU nggak kena langsung.';
- if(has('jump','surge','rally','soar','above','record'))return'Catatan: harga lagi naik kencang, momentum dan FOMO lagi jalan. Dampak: BTC bullish selama momentum dijaga, XAU ikut risk-on tapi hati-hati koreksi.';
- if(has('drop','fall','crash','plunge','selloff','warns','bottom may not'))return'Catatan: ada peringatan/tekanan jual, pasar lagi hati-hati. Dampak: BTC rawan lanjut turun, XAU relatif lebih defensif.';
- if(has('gold','xau','safe haven'))return'Catatan: demand emas/safe-haven lagi dibahas. Dampak: XAU condong terbantu, BTC netral kecuali sentimen risk berubah.';
- if(has('dollar','treasury','yield'))return'Catatan: gerak dolar/yield lagi jadi penggerak utama. Dampak: dolar kuat menekan XAU dan BTC, dolar lemah ngangkat dua-duanya.';
- if(sent==='Bullish')return'Catatan: headline-nya positif buat sentimen risiko. Dampak: BTC condong terbantu, XAU netral ke positif.';
- if(sent==='Bearish')return'Catatan: headline-nya negatif buat sentimen risiko. Dampak: BTC condong tertekan, XAU lebih tahan.';
- return'Catatan: belum ada pemicu harga yang jelas dari headline ini, jadi netral dulu. Dampak: XAU dan BTC kemungkinan cuma gerak ikut teknikal.';}
 async function showCal(){mode='cal';setTab('Kalender');
  document.getElementById('view').innerHTML='<div class="glass">Sebentar, lagi ambil kalender forex…</div>';
  try{
@@ -488,18 +456,6 @@ function addTrade(){
 }
 function delTrade(i){trades.splice(i,1);saveTrades();showJournal();}
 function saveModal(){jModal=parseFloat(document.getElementById('jModal').value)||0;localStorage.setItem('jn_modal',jModal);showJournal();}
-const CONTRACT={XAUUSD:100,BTC:1,BTCUSD:1,ETH:1,EURUSD:100000,GBPUSD:100000};
-function calcLot(){
- const g=id=>document.getElementById(id)?.value,pair=g('lcPair')||'XAUUSD',modal=+g('lcModal'),riskPct=+g('lcRisk'),
-  entry=+g('lcEntry'),sl=+g('lcSl'),tp=+g('lcTp'),out=document.getElementById('lotOut');if(!out)return;
- const dist=Math.abs(entry-sl),risk$=modal*riskPct/100,per=CONTRACT[pair]||100;
- if(!modal||!riskPct||!entry||!sl||!dist){out.innerHTML='Isi modal, risk %, entry, dan SL — lotnya kehitung otomatis.';return;}
- const lot=risk$/(dist*per),lotSafe=Math.floor(lot*100)/100,rr=tp?Math.abs(tp-entry)/dist:null;
- out.innerHTML=`Risk <b>$${fmt(risk$)}</b> (${fmt(riskPct,1)}% dari $${fmt(modal)}) · jarak SL <b>${fmt(dist)}</b><br>`+
-  `Lot pas: <b>${fmt(lot,3)}</b>`+(lotSafe>0?` · pakai aman <b>${fmt(lotSafe,2)} lot</b>`:` · <b>di bawah lot minimum 0,01</b> (risk di 0,01 lot = $${fmt(dist*per*0.01)})`)+
-  (rr?`<br>Risk : Reward <b>1 : ${fmt(rr)}</b> · target profit <b>$${fmt(risk$*rr)}</b>`:'')+
-  `<br><small class="note">${pair}: gerak harga 1 poin = $${fmt(per,0)} per 1 lot.</small>`;
-}
 let calCursor=null;
 function jakartaKey(d){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(d));
  const o={};parts.forEach(x=>o[x.type]=x.value);return o.year+'-'+o.month+'-'+o.day;}
@@ -589,16 +545,6 @@ function showJournal(){mode='journal';setTab('Jurnal');
  ${pnlCalendarHTML(rows)}
  ${statsHTML(rows)}
  <div class="glass"><b>Tabel trade</b><div style="height:10px"></div>${tbl}</div>
- <div class="glass"><b>🧮 Lot Calculator</b>
-  <div class="fgrid">
-   <select id="lcPair" onchange="calcLot()"><option>XAUUSD</option><option>BTC</option><option>ETH</option><option>EURUSD</option><option>GBPUSD</option></select>
-   <input id="lcModal" type="number" step="any" value="${jModal}" placeholder="Modal ($)" oninput="calcLot()">
-   <input id="lcRisk" type="number" step="any" value="1" placeholder="Risk per trade (%)" oninput="calcLot()">
-   <input id="lcEntry" type="number" step="any" placeholder="Entry" oninput="calcLot()">
-   <input id="lcSl" type="number" step="any" placeholder="Stop Loss" oninput="calcLot()">
-   <input id="lcTp" type="number" step="any" placeholder="Take Profit (opsional)" oninput="calcLot()">
-  </div><div class="lotout" id="lotOut"></div>
- </div>
  <div class="glass"><b>Catat trade baru</b>
   <div class="fgrid">
    <input id="jDate" type="datetime-local" value="${nowLocal}" class="full">
@@ -615,7 +561,6 @@ function showJournal(){mode='journal';setTab('Jurnal');
   <button class="btn" onclick="addTrade()">Simpan trade</button>
   <p class="note">RR dan Win/Loss kehitung otomatis. Catatan cuma tersimpan di HP-mu.</p>
  </div>`;
- calcLot();
  const cv=document.getElementById('eqChart');
  if(cv){const dpr=Math.min(window.devicePixelRatio||1,2),cw=cv.clientWidth||340,ch=190;
   cv.width=cw*dpr;cv.height=ch*dpr;const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
