@@ -41,7 +41,7 @@ select,input{width:100%;padding:13px;border-radius:14px;border:1px solid rgba(24
 <div class="sub">Emas & Bitcoin · update <span id="time">memuat…</span></div>
 <div class="tabs"><button id="tab-XAUUSD" class="on" onclick="show('XAUUSD')">XAUUSD</button><button id="tab-BTC" onclick="show('BTC')">BTC</button><button onclick="showNews()">News</button><button onclick="showCal()">Kalender</button><button onclick="showJournal()">Jurnal</button></div>
 <div id="view"><div class="glass">Sebentar, lagi ambil harga terbaru…</div></div>
-<div class="glass"><b style="font-size:17px">Jadwal laporan harian</b><p class="note">Laporan pasar dikirim ke bot tiap jam segini. Atur juga bisa lewat perintah /jadwal di bot.</p><input id="sched" type="time" value="07:00"><button class="btn" onclick="saveSched()">Simpan jadwal</button><p class="note" id="schedNote"></p></div>
+<div class="glass"><b style="font-size:17px">Jadwal rekapan harian</b><p class="note">Rekapan hari ini — harga, bias, news, kalender besok — dikirim ke bot tiap jam segini. Atur juga bisa lewat /jadwal di bot, lihat rekapan sekarang lewat tombol Rekapan.</p><input id="sched" type="time" value="07:00"><button class="btn" onclick="saveSched()">Simpan jadwal</button><p class="note" id="schedNote"></p></div>
 <button class="btn" onclick="load()">Refresh harga</button>
 <p class="note">Data dari Binance Vision, CoinGecko, dan Kraken. Ini bahan pantauan, bukan saran keuangan — keputusan tetap di tanganmu.</p>
 <script>
