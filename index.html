@@ -1,110 +1,131 @@
-<!doctype html>
-<html lang="id"><head><meta charset="utf-8">
+<!doctype html><html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>JURNAL NERO — XAUUSD & BTC</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<title>JURNAL NERO</title><script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b0b0f;color:#f5ecd7;padding:16px 14px 32px}
-h1{margin:4px 0 2px;font-size:26px;letter-spacing:.5px;color:#f5c542}
-.sub{color:#a99f83;font-size:13px;margin-bottom:14px}
-.card{background:linear-gradient(160deg,#17171f,#101016);border:1px solid #3a2f14;border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 8px 24px rgba(0,0,0,.45)}
-.row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
-.sym{font-size:20px;font-weight:800}.price{font-size:24px;font-weight:800;color:#ffd75e}
-.chg{font-size:13px}.up{color:#4ade80}.down{color:#f87171}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-.box{background:#0e0e13;border:1px solid #2a2415;border-radius:12px;padding:10px}
-.box small{display:block;color:#a99f83;font-size:11px;text-transform:uppercase;letter-spacing:.6px}
-.box b{font-size:16px}
-.bias{font-weight:800;padding:4px 10px;border-radius:999px;font-size:12px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#f7efdb;background:radial-gradient(900px 500px at 80% -10%,#4a3503 0,transparent 55%),radial-gradient(700px 500px at -10% 30%,#13233d 0,transparent 55%),#07080d;padding:18px 14px 36px;min-height:100vh}
+.top{display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:13px;letter-spacing:3px;color:#f5c542;font-weight:800}
+.live{font-size:11px;color:#4ade80;border:1px solid #1d4d2e;background:#0c2317;padding:5px 10px;border-radius:999px}
+.live:before{content:"● ";animation:pulse 1.6s infinite}@keyframes pulse{50%{opacity:.25}}
+h1{font-size:30px;margin:8px 0 2px;letter-spacing:.5px}h1 span{color:#f5c542}
+.sub{color:#a99f83;font-size:13px;margin-bottom:16px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:rgba(255,255,255,.05);border:1px solid rgba(245,197,66,.18);padding:6px;border-radius:16px;backdrop-filter:blur(12px)}
+.tabs button{border:0;border-radius:12px;padding:13px;background:transparent;color:#cfc4a3;font-weight:800;font-size:16px;transition:.25s}
+.tabs button.on{background:linear-gradient(135deg,#ffe08a,#f5c542);color:#1a1200;box-shadow:0 6px 20px rgba(245,197,66,.35)}
+.glass{background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid rgba(245,197,66,.16);border-radius:22px;padding:18px;margin:14px 0;backdrop-filter:blur(14px);box-shadow:0 14px 36px rgba(0,0,0,.45);animation:rise .5s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+.hero{font-size:44px;font-weight:900;letter-spacing:-1px;line-height:1.05}
+.chg{font-weight:800;padding:5px 11px;border-radius:999px;font-size:13px}
+.up{color:#4ade80;background:#0c2317}.down{color:#f87171;background:#2b1111}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.bias{font-weight:900;padding:6px 13px;border-radius:999px;font-size:12px;letter-spacing:1px}
 .bull{background:#12351f;color:#4ade80}.bear{background:#3a1414;color:#f87171}.neut{background:#2a2415;color:#f5c542}
-button{width:100%;padding:14px;border:0;border-radius:14px;background:#f5c542;color:#171200;font-weight:800;font-size:16px;margin-top:8px}
-select,input{width:100%;padding:12px;border-radius:12px;border:1px solid #3a2f14;background:#0e0e13;color:#f5ecd7;margin:6px 0;font-size:16px}
-.note{color:#a99f83;font-size:12px;line-height:1.5}
-#alerts div{background:#0e0e13;border:1px solid #2a2415;border-radius:10px;padding:10px;margin:6px 0;display:flex;justify-content:space-between}
-#alerts button{width:auto;padding:4px 10px;margin:0;font-size:13px}
+canvas{width:100%;height:190px;display:block;margin-top:8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.box{background:rgba(0,0,0,.32);border:1px solid rgba(245,197,66,.12);border-radius:16px;padding:13px}
+.box small{display:block;color:#a99f83;font-size:10px;text-transform:uppercase;letter-spacing:1.2px;margin-bottom:4px}
+.box b{font-size:17px}
+.gauge{height:10px;border-radius:99px;background:linear-gradient(90deg,#4ade80,#f5c542 50%,#f87171);position:relative;margin:12px 0 4px}
+.needle{position:absolute;top:-4px;width:4px;height:18px;background:#fff;border-radius:4px;box-shadow:0 0 10px #fff;transition:left .8s}
+.srbar{height:12px;border-radius:99px;background:linear-gradient(90deg,#f87171,#2a2415 50%,#4ade80);position:relative;margin:14px 0 6px}
+.srdot{position:absolute;top:-4px;width:20px;height:20px;border-radius:50%;background:#f5c542;border:3px solid #07080d;box-shadow:0 0 14px rgba(245,197,66,.8);transform:translateX(-50%);transition:left .8s}
+.lbl{display:flex;justify-content:space-between;color:#a99f83;font-size:11px}
+.btn{width:100%;padding:15px;border:0;border-radius:16px;background:linear-gradient(135deg,#ffe08a,#f5c542);color:#1a1200;font-weight:900;font-size:16px;margin-top:8px;box-shadow:0 8px 24px rgba(245,197,66,.3)}
+select,input{width:100%;padding:13px;border-radius:14px;border:1px solid rgba(245,197,66,.2);background:rgba(0,0,0,.4);color:#f7efdb;margin:6px 0;font-size:16px}
+.note{color:#8d8266;font-size:12px;line-height:1.55}
 .err{color:#f87171}
+#alerts div{background:rgba(0,0,0,.35);border-radius:12px;padding:11px;margin:6px 0;display:flex;justify-content:space-between}
+#alerts button{width:auto;padding:4px 11px;border:0;border-radius:9px;background:#3a1414;color:#f87171;font-weight:800}
 </style></head><body>
-<h1>📰 JURNAL NERO</h1>
-<div class="sub">Laporan trading publik · XAUUSD & BTC · <span id="time">memuat…</span></div>
-<div id="cards"><div class="card">Memuat harga live…</div></div>
-
-<div class="card"><div class="sym">⏰ Alert harga</div>
+<div class="top"><div class="logo">◆ JURNAL NERO</div><div class="live">LIVE</div></div>
+<h1>Pasar <span>Global</span></h1>
+<div class="sub">XAUUSD & BTC · <span id="time">memuat…</span></div>
+<div class="tabs"><button id="tab-XAUUSD" class="on" onclick="show('XAUUSD')">🥇 XAUUSD</button><button id="tab-BTC" onclick="show('BTC')">₿ BTC</button></div>
+<div id="view"><div class="glass">Memuat harga live…</div></div>
+<div class="glass"><b style="font-size:18px">⏰ Alert harga</b>
 <select id="aSym"><option>XAUUSD</option><option>BTC</option></select>
 <select id="aDir"><option value="atas">Naik ke atas</option><option value="bawah">Turun ke bawah</option></select>
 <input id="aPrice" type="number" inputmode="decimal" placeholder="Harga target, contoh 3650">
-<button onclick="addAlert()">Pasang Alert</button>
-<div id="alerts"></div>
-<p class="note">Alert tersimpan di perangkat ini dan dicek saat Mini App terbuka.</p></div>
-
-<button onclick="load()">↻ Refresh Harga</button>
-<p class="note">Sumber: Binance Vision / CoinGecko / Kraken (fallback berlapis). Analisis teknikal otomatis, bukan saran keuangan.</p>
-
+<button class="btn" onclick="addAlert()">Pasang Alert</button><div id="alerts"></div>
+<p class="note">Alert tersimpan di perangkat ini, dicek saat Mini App terbuka.</p></div>
+<button class="btn" onclick="load()">↻ Refresh Harga</button>
+<p class="note">Sumber Binance Vision / CoinGecko / Kraken. Analisis teknikal otomatis, bukan saran keuangan.</p>
 <script>
-const tg=window.Telegram?.WebApp; if(tg){tg.ready();tg.expand();}
-let prices={},chartData={};
-const fmt=(n,d=2)=>n==null?'—':Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
-function rsi(c,p=14){if(c.length<=p)return null;let g=0,l=0;for(let i=c.length-p;i<c.length;i++){const d=c[i]-c[i-1];if(d>0)g+=d;else l-=d;}if(l===0)return 100;return 100-100/(1+(g/p)/(l/p));}
+const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand();}
+let data={},prices={},cur='XAUUSD';
+const fmt=(n,d=2)=>n==null||isNaN(n)?'—':Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+function rsi(c,p=14){if(c.length<=p)return null;let g=0,l=0;for(let i=c.length-p;i<c.length;i++){const d=c[i]-c[i-1];d>0?g+=d:l-=d;}return l===0?100:100-100/(1+(g/p)/(l/p));}
 const sma=(c,p)=>c.length<p?null:c.slice(-p).reduce((a,b)=>a+b,0)/p;
-async function getJSON(url){const c=new AbortController();const t=setTimeout(()=>c.abort(),8000);
- try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.json();}
- finally{clearTimeout(t);}}
-async function binanceKlines(sym,interval){const j=await getJSON(`https://data-api.binance.vision/api/v3/klines?symbol=${sym}&interval=${interval}&limit=80`);
- return j.map(x=>({o:+x[1],h:+x[2],l:+x[3],c:+x[4]}));}
-async function krakenOhlc(pair,interval){const j=await getJSON(`https://api.kraken.com/0/public/OHLC?pair=${pair}&interval=${interval}`);
- const k=Object.keys(j.result).find(x=>x!=='last');return j.result[k].map(x=>({o:+x[1],h:+x[2],l:+x[3],c:+x[4]}));}
-async function cgChart(id,days){const j=await getJSON(`https://api.coingecko.com/api/v3/coins/${id}/market_chart?vs_currency=usd&days=${days}`);
- const p=j.prices.map(x=>x[1]);return p.map((c,i)=>({o:p[i-1]??c,h:Math.max(c,p[i-1]??c),l:Math.min(c,p[i-1]??c),c}));}
-async function firstOk(fns){let err;for(const f of fns){try{const v=await f();if(v&&v.length>10)return v;}catch(e){err=e;}}throw err||new Error('semua sumber gagal');}
-async function goldSpot(){try{const j=await getJSON('https://api.gold-api.com/price/XAU');if(j.price)return +j.price;}catch(e){}
- try{const j=await getJSON('https://api.coingecko.com/api/v3/simple/price?ids=pax-gold&vs_currencies=usd');return j['pax-gold'].usd;}catch(e){return null;}}
+async function getJSON(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw 0;return await r.json();}finally{clearTimeout(t);}}
+async function binance(s,i){const j=await getJSON(`https://data-api.binance.vision/api/v3/klines?symbol=${s}&interval=${i}&limit=80`);return j.map(x=>({o:+x[1],h:+x[2],l:+x[3],c:+x[4]}));}
+async function kraken(p,i){const j=await getJSON(`https://api.kraken.com/0/public/OHLC?pair=${p}&interval=${i}`);const k=Object.keys(j.result).find(x=>x!=='last');return j.result[k].map(x=>({o:+x[1],h:+x[2],l:+x[3],c:+x[4]}));}
+async function cg(id,d){const j=await getJSON(`https://api.coingecko.com/api/v3/coins/${id}/market_chart?vs_currency=usd&days=${d}`);const p=j.prices.map(x=>x[1]);return p.map((c,i)=>({o:p[i-1]??c,h:Math.max(c,p[i-1]??c),l:Math.min(c,p[i-1]??c),c}));}
+async function firstOk(f){let e;for(const x of f){try{const v=await x();if(v?.length>10)return v;}catch(err){e=err;}}throw e;}
+async function goldSpot(){try{const j=await getJSON('https://api.gold-api.com/price/XAU');if(j.price)return +j.price;}catch(e){}try{const j=await getJSON('https://api.coingecko.com/api/v3/simple/price?ids=pax-gold&vs_currencies=usd');return j['pax-gold'].usd;}catch(e){return null;}}
 function analyze(sym,label,candles,spot){
-  const closes=candles.map(x=>x.c), price=spot??closes.at(-1);
-  const dayAgo=closes.at(-25)??closes[0], chg=(price/dayAgo-1)*100;
-  const R=rsi(closes), s20=sma(closes,20), s50=sma(closes,50);
-  const recent=candles.slice(-48);
-  const res=[...recent].sort((a,b)=>b.h-a.h).slice(0,2).map(x=>x.h).sort((a,b)=>a-b);
-  const sup=[...recent].sort((a,b)=>a.l-b.l).slice(0,2).map(x=>x.l).sort((a,b)=>b-a);
-  let bias='NETRAL',cls='neut',target=sup[1]??sup[0],invalid=res[1]??res[0];
-  if(price>s20&&s20>s50){bias='BULLISH';cls='bull';target=res[1]??res[0];invalid=sup[0];}
-  else if(price<s20&&s20<s50){bias='BEARISH';cls='bear';}
-  prices[sym]=price;chartData[sym]=candles;
-  return `<div class="card"><div class="row"><span class="sym">${label}</span><span class="bias ${cls}">${bias}</span></div>
-  <div class="row"><span class="price">${fmt(price,sym==='BTC'?0:2)}</span><span class="chg ${chg>=0?'up':'down'}">${chg>=0?'+':''}${fmt(chg)}% 24j</span></div>
-  <div class="grid">
-   <div class="box"><small>RSI 14</small><b>${fmt(R,1)}</b></div>
-   <div class="box"><small>SMA 20 / 50</small><b>${fmt(s20,0)} / ${fmt(s50,0)}</b></div>
-   <div class="box"><small>Resistance</small><b>${fmt(res[0],0)} · ${fmt(res[1],0)}</b></div>
-   <div class="box"><small>Support</small><b>${fmt(sup[0],0)} · ${fmt(sup[1],0)}</b></div>
-   <div class="box"><small>🎯 Target</small><b>${fmt(target,0)}</b></div>
-   <div class="box"><small>⛔ Invalid</small><b>${fmt(invalid,0)}</b></div>
-  </div><canvas id="chart-${sym}" width="640" height="220" style="width:100%;height:110px;margin-top:12px;background:#0e0e13;border:1px solid #2a2415;border-radius:12px"></canvas></div>`;
+ const closes=candles.map(x=>x.c),price=spot??closes.at(-1),dayAgo=closes.at(-25)??closes[0];
+ const recent=candles.slice(-48);
+ const res=[...recent].sort((a,b)=>b.h-a.h).slice(0,2).map(x=>x.h).sort((a,b)=>a-b);
+ const sup=[...recent].sort((a,b)=>a.l-b.l).slice(0,2).map(x=>x.l).sort((a,b)=>b-a);
+ const s20=sma(closes,20),s50=sma(closes,50);
+ let bias='NETRAL',cls='neut',target=sup[1]??sup[0],invalid=res[1]??res[0];
+ if(price>s20&&s20>s50){bias='BULLISH';cls='bull';target=res[1]??res[0];invalid=sup[0];}
+ else if(price<s20&&s20<s50){bias='BEARISH';cls='bear';}
+ prices[sym]=price;
+ return{sym,label,candles,price,chg:(price/dayAgo-1)*100,rsi:rsi(closes),s20,s50,res,sup,bias,cls,target,invalid};
+}
+function show(sym){cur=sym;document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('on'));document.getElementById('tab-'+sym).classList.add('on');render();}
+function render(){
+ const d=data[cur];if(!d){document.getElementById('view').innerHTML='<div class="glass err">Gagal memuat. Coba refresh.</div>';return;}
+ const pos=Math.min(98,Math.max(2,(d.price-d.sup[1])/(d.res[1]-d.sup[1])*100));
+ document.getElementById('view').innerHTML=`
+ <div class="glass"><div class="row"><b>${d.label}</b><span class="bias ${d.cls}">${d.bias}</span></div>
+ <div class="hero">${fmt(d.price,cur==='BTC'?0:2)}</div>
+ <span class="chg ${d.chg>=0?'up':'down'}">${d.chg>=0?'▲ +':'▼ '}${fmt(d.chg)}% · 24 jam</span>
+ <canvas id="chart" width="720" height="380"></canvas>
+ <div class="lbl"><span>Support ${fmt(d.sup[1],0)}</span><span>Resistance ${fmt(d.res[1],0)}</span></div>
+ <div class="srbar"><div class="srdot" style="left:${pos}%"></div></div></div>
+ <div class="glass"><div class="row"><b>RSI 14</b><b>${fmt(d.rsi,1)}</b></div>
+ <div class="gauge"><div class="needle" style="left:${d.rsi??50}%"></div></div>
+ <div class="lbl"><span>Oversold 0</span><span>50</span><span>Overbought 100</span></div></div>
+ <div class="grid">
+  <div class="box"><small>🎯 Target</small><b>${fmt(d.target,0)}</b></div>
+  <div class="box"><small>⛔ Invalid</small><b>${fmt(d.invalid,0)}</b></div>
+  <div class="box"><small>Resistance</small><b>${fmt(d.res[0],0)} · ${fmt(d.res[1],0)}</b></div>
+  <div class="box"><small>Support</small><b>${fmt(d.sup[0],0)} · ${fmt(d.sup[1],0)}</b></div>
+  <div class="box"><small>SMA 20</small><b>${fmt(d.s20,0)}</b></div>
+  <div class="box"><small>SMA 50</small><b>${fmt(d.s50,0)}</b></div>
+ </div>`;
+ draw(d.candles);
+}
+function draw(candles){
+ const cv=document.getElementById('chart');if(!cv)return;const ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+ const c=candles.slice(-60),hi=Math.max(...c.map(x=>x.h)),lo=Math.min(...c.map(x=>x.l)),pad=(hi-lo)*.1||1;
+ const Y=v=>H-((v-lo+pad)/(hi-lo+2*pad))*H,bw=W/c.length;
+ ctx.strokeStyle='rgba(245,197,66,.12)';for(let i=1;i<4;i++){ctx.beginPath();ctx.moveTo(0,H*i/4);ctx.lineTo(W,H*i/4);ctx.stroke();}
+ const grad=ctx.createLinearGradient(0,0,0,H);grad.addColorStop(0,'rgba(245,197,66,.38)');grad.addColorStop(1,'rgba(245,197,66,0)');
+ ctx.beginPath();c.forEach((x,i)=>{const px=i*bw+bw/2;i?ctx.lineTo(px,Y(x.c)):ctx.moveTo(px,Y(x.c));});
+ ctx.strokeStyle='#f5c542';ctx.lineWidth=3;ctx.stroke();
+ ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();ctx.fillStyle=grad;ctx.fill();
+ c.forEach((x,i)=>{const cx=i*bw+bw/2,up=x.c>=x.o;ctx.strokeStyle=up?'rgba(74,222,128,.85)':'rgba(248,113,113,.85)';ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=2;
+ ctx.beginPath();ctx.moveTo(cx,Y(x.h));ctx.lineTo(cx,Y(x.l));ctx.stroke();
+ const y1=Y(Math.max(x.o,x.c)),y2=Y(Math.min(x.o,x.c));ctx.fillRect(cx-bw*.3,y1,bw*.6,Math.max(3,y2-y1));});
+ ctx.fillStyle='#a99f83';ctx.font='22px sans-serif';ctx.fillText(fmt(hi,0),10,28);ctx.fillText(fmt(lo,0),10,H-10);
 }
 async function load(){
-  document.getElementById('time').textContent='memuat…';
-  const xauP=(async()=>{const [candles,spot]=await Promise.all([
-    firstOk([()=>binanceKlines('PAXGUSDT','1d'),()=>krakenOhlc('PAXGUSD',1440),()=>cgChart('pax-gold',90)]),
-    goldSpot()]);return analyze('XAUUSD','🥇 XAUUSD',candles,spot);})();
-  const btcP=(async()=>{const candles=await firstOk([
-    ()=>binanceKlines('BTCUSDT','1h'),()=>krakenOhlc('XBTUSD',60),()=>cgChart('bitcoin',3)]);
-    return analyze('BTC','₿ BTC/USD',candles);})();
-  const [xau,btc]=await Promise.allSettled([xauP,btcP]);
-  const card=(r,label)=>r.status==='fulfilled'?r.value:
-    `<div class="card err">${label} gagal dimuat dari semua sumber. Coba refresh.</div>`;
-  document.getElementById('cards').innerHTML=card(xau,'🥇 XAUUSD')+card(btc,'₿ BTC/USD');
-  document.getElementById('time').textContent=new Date().toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB';
-  drawCharts();checkAlerts();
+ document.getElementById('time').textContent='memuat…';
+ const xau=(async()=>{const[c,s]=await Promise.all([firstOk([()=>binance('PAXGUSDT','1d'),()=>kraken('PAXGUSD',1440),()=>cg('pax-gold',90)]),goldSpot()]);return analyze('XAUUSD','🥇 XAUUSD · Emas',c,s);})();
+ const btc=(async()=>analyze('BTC','₿ BTC/USD',await firstOk([()=>binance('BTCUSDT','1h'),()=>kraken('XBTUSD',60),()=>cg('bitcoin',3)])))();
+ const[a,b]=await Promise.allSettled([xau,btc]);
+ if(a.status==='fulfilled')data.XAUUSD=a.value;if(b.status==='fulfilled')data.BTC=b.value;
+ document.getElementById('time').textContent=new Date().toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB';
+ render();checkAlerts();
 }
-function drawCharts(){for(const sym in chartData){const cv=document.getElementById('chart-'+sym);if(!cv)continue;const c=chartData[sym].slice(-60),ctx=cv.getContext('2d'),W=cv.width,H=cv.height;const hi=Math.max(...c.map(x=>x.h)),lo=Math.min(...c.map(x=>x.l)),pad=(hi-lo)*.08||1;const Y=v=>H-((v-lo+pad)/(hi-lo+2*pad))*H;const bw=W/c.length;ctx.clearRect(0,0,W,H);ctx.strokeStyle='#2a2415';for(let i=1;i<4;i++){ctx.beginPath();ctx.moveTo(0,H*i/4);ctx.lineTo(W,H*i/4);ctx.stroke();}c.forEach((x,i)=>{const cx=i*bw+bw/2,up=x.c>=x.o;ctx.strokeStyle=up?'#4ade80':'#f87171';ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.moveTo(cx,Y(x.h));ctx.lineTo(cx,Y(x.l));ctx.stroke();const y1=Y(Math.max(x.o,x.c)),y2=Y(Math.min(x.o,x.c));ctx.fillRect(cx-bw*.32,y1,bw*.64,Math.max(2,y2-y1));});ctx.fillStyle='#f5c542';ctx.font='20px sans-serif';ctx.fillText(fmt(hi,0),8,24);ctx.fillText(fmt(lo,0),8,H-8);}}
 let alerts=JSON.parse(localStorage.getItem('jn_alerts')||'[]');
-function renderAlerts(){document.getElementById('alerts').innerHTML=alerts.map((a,i)=>
- `<div><span>${a.sym} ${a.dir} ${fmt(a.price,0)}</span><button onclick="delAlert(${i})">✕</button></div>`).join('');}
-function addAlert(){const price=parseFloat(document.getElementById('aPrice').value);if(!price)return alert('Isi harga dulu');
- alerts.push({sym:document.getElementById('aSym').value,dir:document.getElementById('aDir').value,price});
- localStorage.setItem('jn_alerts',JSON.stringify(alerts));renderAlerts();}
+function renderAlerts(){document.getElementById('alerts').innerHTML=alerts.map((a,i)=>`<div><span>${a.sym} ${a.dir} ${fmt(a.price,0)}</span><button onclick="delAlert(${i})">✕</button></div>`).join('');}
+function addAlert(){const price=parseFloat(document.getElementById('aPrice').value);if(!price)return alert('Isi harga dulu');alerts.push({sym:document.getElementById('aSym').value,dir:document.getElementById('aDir').value,price});localStorage.setItem('jn_alerts',JSON.stringify(alerts));renderAlerts();}
 function delAlert(i){alerts.splice(i,1);localStorage.setItem('jn_alerts',JSON.stringify(alerts));renderAlerts();}
-function checkAlerts(){alerts.forEach(a=>{const p=prices[a.sym];if(!p)return;
- if((a.dir==='atas'&&p>=a.price)||(a.dir==='bawah'&&p<=a.price)){
-   const msg=`⏰ ${a.sym} sekarang ${fmt(p,0)} — alert ${a.dir} ${fmt(a.price,0)} kena!`;
-   if(tg?.showAlert)tg.showAlert(msg);else alert(msg);}});}
+function checkAlerts(){alerts.forEach(a=>{const p=prices[a.sym];if(p&&((a.dir==='atas'&&p>=a.price)||(a.dir==='bawah'&&p<=a.price))){const m=`⏰ ${a.sym} sekarang ${fmt(p,0)} — alert kena!`;tg?.showAlert?tg.showAlert(m):alert(m);}});}
 renderAlerts();load();setInterval(load,60000);
 </script></body></html>
